@@ -782,7 +782,7 @@ function sheetRecord(m, pre) {
   const R = Object.assign({ happened: 'Adjourned', next: '', purpose: m.purpose || '', note: '', wa: !!waOf(m), cal: true }, pre || {});
   const f = forumOf(m);
   const base = m.nextDate && m.nextDate > t ? t : (m.nextDate || t);
-  const quick = [['+1 week', skipSunday(addDays(base, 7))], ['+2 weeks', skipSunday(addDays(base, 14))], ['+1 month', skipSunday(addMonths(base, 1))]];
+  const quick = [];   // +1 week / +2 weeks / +1 month removed at his instruction (02.12.2026): the date is picked or spoken
   const draw = () => {
     const others = R.next ? onDay(R.next).filter(x => x.id !== m.id).length : 0;
     const closing = R.happened === 'Disposed';
@@ -792,8 +792,8 @@ function sheetRecord(m, pre) {
     ${closing ? '<div class="picked"><b>Matter will be marked Decided</b><span>no next date</span></div>' : `
     <button class="act blue" data-r="speak" style="width:100%;min-height:46px;margin-bottom:10px">${I.mic} Speak the date${R.heard ? ' · heard “' + esc(R.heard) + '”' : ''}</button>
     <div class="grp"><span class="lbl">Next date${R.happened === 'Reserved' ? ' (optional)' : ''}</span>
-      <div class="quick">${quick.map(([l, d]) => `<button class="${R.next === d ? 'on' : ''}" data-r="next" data-v="${d}"><span>${l}</span><small>${short(d)}</small></button>`).join('')}
-        <button class="${R.next && !quick.some(q => q[1] === R.next) ? 'on' : ''}"><span>Pick</span><small>${R.next && !quick.some(q => q[1] === R.next) ? short(R.next) : 'date'}</small><input type="date" data-r="pick" value="${R.next}" aria-label="Pick next date"></button></div>
+      <div class="quick" style="grid-template-columns:1fr">${quick.map(([l, d]) => `<button class="${R.next === d ? 'on' : ''}" data-r="next" data-v="${d}"><span>${l}</span><small>${short(d)}</small></button>`).join('')}
+        <button class="${R.next && !quick.some(q => q[1] === R.next) ? 'on' : ''}"><span>${R.next ? 'Change date' : 'Pick the next date'}</span><small>${R.next ? short(R.next) : 'tap to open the calendar'}</small><input type="date" data-r="pick" value="${R.next}" aria-label="Pick next date"></button></div>
       ${R.happened !== 'Reserved' ? `<button class="linkbtn" data-r="unl" style="margin:6px 0 0;${R.unl ? 'font-weight:800;color:var(--red)' : ''}">${R.unl ? '✓ Next date not known – will be marked Unlisted' : 'Next date not known? Mark Unlisted'}</button>` : ''}
       ${R.next ? `<div class="picked"><b>${DOWL[parseIso(R.next).getDay()]}, ${dmy(R.next)}</b><span>${others ? others + ' other matter' + (others > 1 ? 's' : '') + ' that day' : 'No other matter that day'}</span></div>` : ''}
     </div>
