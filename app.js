@@ -805,6 +805,7 @@ function sheetRecord(m, pre) {
     </div>
     <div class="grp"><span class="lbl">Fixed for</span><div class="chips">${FIXED_FOR.map(x => `<button class="chip blue ${R.purpose === x ? 'on' : ''}" data-r="purpose" data-v="${x}" style="min-height:40px;font-size:13px">${x}</button>`).join('')}</div>
       <input class="in" data-r="purposeText" value="${esc(FIXED_FOR.includes(R.purpose) ? '' : R.purpose)}" placeholder="Or type, e.g. Cross of PW2"></div>`}
+    ${typeof jfeeRow === 'function' ? jfeeRow(m, R) : ''}
     <div class="field"><label for="r_note">NOTE (TYPE OR SPEAK)</label><div style="display:flex;gap:8px"><textarea class="in" id="r_note" data-r="note" style="flex:1">${esc(R.note)}</textarea><button class="ghost" data-r="mic" aria-label="Dictate note" style="width:56px;background:var(--saffron-soft);color:var(--saffron-ink);border:0">${I.mic}</button></div></div>
     <div class="toggles">
       <label><span>Tell client on WhatsApp${waOf(m) ? '' : ' <small style="color:var(--muted)">(no WhatsApp no. saved)</small>'}</span><input type="checkbox" data-r="wa" ${R.wa ? 'checked' : ''} ${waOf(m) ? '' : 'disabled'}></label>
@@ -858,6 +859,7 @@ function sheetRecord(m, pre) {
       if (closing) { m.status = 'Decided'; m.nextDate = ''; m.purpose = ''; m.item = ''; }
       else { m.nextDate = R.next; m.purpose = R.purpose; m.item = R.item || ''; m.status = R.happened === 'Reserved' ? 'Reserved' : 'Pending'; m.unlisted = !R.next && !!R.unl; if (m.unlisted) m.unlistedSince = todayIso(); }
       if (R.cal || closing || m.eventId) m.calPending = true;
+      if (typeof jfeeSave === 'function') jfeeSave(m, R, heardOn);
       touch(m);
     });
     closeSheet(); root.onclick = root.oninput = root.onchange = null;

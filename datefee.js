@@ -10,7 +10,8 @@ function dateFeeAllDates(m) {   // every listed date up to today, from the charg
   const from = m.dateFeeFrom || '', t = todayIso();
   return [...new Set((m.hearings || []).filter(h => h.date && !NOT_A_DATE.includes(h.happened) && h.date <= t && h.date >= from).map(h => h.date))].sort();
 }
-const dateFeeDates = m => { const w = new Set(m.dateFeeWaive || []); return dateFeeAllDates(m).filter(d => !w.has(d)); };
+const jfeeDates = m => new Set((m.jfees || []).filter(x => !x.deleted).map(x => x.date));   // date fees collected and kept by a junior (his share)
+const dateFeeDates = m => { const w = new Set(m.dateFeeWaive || []), k = jfeeDates(m); return dateFeeAllDates(m).filter(d => !w.has(d) && !k.has(d)); };
 const dateFeeTotal = m => dateFeeDates(m).length * dateFeeRate(m);
 const dateFeePaid = m => (m.payments || []).filter(p => !p.deleted).reduce((s, p) => s + num(p.dateFee), 0);
 const billedDates = m => new Set((m.bills || []).filter(b => !b.state).flatMap(b => (b.items || []).flatMap(it => it.dates || [])));

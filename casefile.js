@@ -42,6 +42,7 @@ function cfRows(m) {
   const pays = (m.payments || []).filter(p => !p.deleted).sort((a, b) => (a.date || '').localeCompare(b.date || ''))
     .map(p => [p.date ? dmy(p.date) : '', rupees(p.amount) + (p.tds ? ' + TDS ' + rupees(p.tds) : ''), p.mode || '', p.note || '']);
   const fees = [['Professional fee agreed', m.feeAgreed ? rupees(m.feeAgreed) : ''], ['Date fee', m.dateFee ? rupees(m.dateFee) + ' per date' : ''], ['Total received', pays.length ? rupees((m.payments || []).filter(p => !p.deleted).reduce((a, p) => a + (+p.amount || 0), 0)) : '']];
+  const jf = (m.jfees || []).filter(x => !x.deleted).sort((a, b) => a.date.localeCompare(b.date)).map(x => [dmy(x.date), rupees(x.amt), typeof jShort === 'function' ? jShort(juniors().find(j => j.id === x.j)) : '']);
   const letters = (m.letters || []).map(l => [l.date ? dmy(l.date) : '', l.no || '', [l.kind, l.to ? 'to ' + l.to : '', l.subject].filter(Boolean).join(' – ')]);
   const changes = (m.changes || []).map(c => { const [d, t] = String(c.at || '').split(' '); return [dmy(d) + (t ? ' ' + t : ''), c.t || '']; });
   const kv = rows => rows.filter(r => r[1] != null && String(r[1]).trim() !== '').map(r => [r[0], String(r[1])]);
@@ -52,6 +53,7 @@ function cfRows(m) {
     { title: 'All dates (' + dates.length + ')', head: ['#', 'Date', 'What happened', 'Next date', 'Fixed for', 'Item / note'], rows: dates, empty: 'No dates recorded yet.' },
     ...(calls.length ? [{ title: 'Phone calls (' + calls.length + ')', head: ['Date & time', 'Spoke with', 'What was discussed'], rows: calls }] : []),
     ...(kv(fees).length || pays.length ? [{ title: 'Fees', kv: kv(fees) }, ...(pays.length ? [{ title: 'Payments received (' + pays.length + ')', head: ['Date', 'Amount', 'Mode', 'Note'], rows: pays }] : [])] : []),
+    ...(jf.length ? [{ title: 'Date fees kept by juniors (' + jf.length + ')', head: ['Date', 'Amount', 'Junior'], rows: jf }] : []),
     ...(letters.length ? [{ title: 'Letters & notices (' + letters.length + ')', head: ['Date', 'Ref. no.', 'Particulars'], rows: letters }] : []),
     ...(m.notes ? [{ title: 'Notes', text: m.notes }] : []),
     ...(changes.length ? [{ title: 'Record of changes (' + changes.length + ')', head: ['When', 'Change'], rows: changes }] : []),
