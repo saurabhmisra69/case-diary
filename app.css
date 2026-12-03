@@ -531,3 +531,15 @@ html.welcoming,html.welcoming body{overflow:hidden}
 .fx-fa.done{color:var(--wa)}
 .fx-fa-note{display:block;font-weight:600;color:var(--muted);font-size:12px;margin-top:2px}
 .fx-dod{color:var(--ink)}
+/* full case details */
+.act.cf-big{width:100%;min-height:58px;background:var(--navy,#0F203A);color:#F3E6C4;border:2px solid #C9A227;font-size:16px;font-weight:800;flex-direction:column;gap:2px;line-height:1.2}
+.act.cf-big small{font-size:12px;font-weight:600;opacity:.85}
+.cf-link{display:block;width:100%;margin-top:8px;padding:9px 10px;border:1.5px solid #C9A227;border-radius:8px;background:#FBF6E8;color:#0F203A;font-weight:800;font-size:13.5px;cursor:pointer}
+.cf-btns{position:sticky;top:-10px;z-index:2;background:#fff;padding:6px 0}
+.cf-sec h3{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:14px 0 6px;border-bottom:1px solid var(--line);padding-bottom:4px}
+.cf-kv{display:grid;grid-template-columns:minmax(110px,38%) 1fr;gap:4px 10px;margin:0}
+.cf-kv dt{color:var(--muted);font-size:13px}.cf-kv dd{margin:0;font-weight:700;font-size:14px}
+.cf-tw{overflow-x:auto}.cf-t{width:100%;border-collapse:collapse;font-size:13px}
+.cf-t th,.cf-t td{border:1px solid var(--line);padding:5px 6px;text-align:left;vertical-align:top}
+.cf-t th{background:var(--chip);font-size:12px}
+.cf-text{margin:0;font-size:14px}

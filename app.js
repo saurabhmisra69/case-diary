@@ -504,7 +504,7 @@ function itemBox(m) {
 function metaLine(m) { return [m.caseNo ? (m.type ? m.type + ' ' : '') + m.caseNo : m.type, m.crimeNo ? 'FIR ' + m.crimeNo + (m.ps ? ', PS ' + m.ps : '') : '', m.side ? 'for ' + m.side : ''].filter(Boolean).join(' · '); }
 function caseLine(m) { return (m.caseNo ? (m.type ? m.type + ' ' : '') + m.caseNo : m.type) || mref(m); }
 function sideLine(m) { return [m.crimeNo ? 'FIR ' + m.crimeNo : '', m.side ? 'for ' + m.side : ''].filter(Boolean).join(' · '); }
-const mWrap = (btn, m) => `<div class="mwrap">${btn}<div class="mwrap-f" data-act="open" data-id="${m.id}">${factsBlock(m)}</div></div>`;
+const mWrap = (btn, m) => `<div class="mwrap">${btn}<div class="mwrap-f" data-act="open" data-id="${m.id}">${factsBlock(m)}</div>${typeof cfBtn === 'function' ? cfBtn(m) : ''}</div>`;
 function matterCard(m) {
   const wa = waOf(m);
   return `<article class="card matter">
@@ -513,6 +513,7 @@ function matterCard(m) {
       ${sideLine(m) ? `<span class="m-meta">${esc(sideLine(m))}</span>` : ''}
     </div></div>
     <div data-act="open" data-id="${m.id}" style="cursor:pointer">${factsBlock(m)}</div>
+    ${typeof cfBtn === 'function' ? cfBtn(m) : ''}
     <div class="acts" style="grid-template-columns:1.25fr 1fr 1fr .9fr">
       <button class="act primary" data-act="record" data-id="${m.id}">Next date</button>
       <button class="act blue" data-act="open" data-id="${m.id}">${I.folder}${m.folderId ? 'Files' : 'Details'}</button>
