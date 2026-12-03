@@ -89,6 +89,7 @@ function sheetShared(files, skipAsk) {
     openSheet(`<div class="s-head"><div><small>${esc(mref(m))} · ${files.length} file${files.length > 1 ? 's' : ''} shared</small><h1>${esc(m.title || m.clients)}</h1></div><button class="x" data-act="close" aria-label="Close">${I.x}</button></div>
       <div class="menu" style="gap:10px">
         ${isOrderLike ? `<button data-sh="read">Read the order <small>free with the Claude app · fills the next date; files it in 2 Orders</small></button>` : ''}
+        ${typeof brSaveReturned === 'function' && m.folderId && files.length === 1 && /\.(docx|pdf)$/i.test(one.name) && (/case brief/i.test(one.name) || (m.brief || {}).pending) ? '<button data-sh="brief">Save as the Case brief <small>Claude\'s brief of this matter · kept in the case folder</small></button>' : ''}
         ${files.some(f => /\.docx?$/i.test(f.name)) ? '<button data-sh="1 Pleadings">Save in 1 Pleadings <small>a draft from Claude, kept with its own name</small></button>' : ''}
         <button data-sh="2 Orders">Save in 2 Orders <small>named with today's date</small></button>
         <button data-sh="3 Documents">Save in 3 Documents</button>
@@ -98,7 +99,7 @@ function sheetShared(files, skipAsk) {
     root.onclick = e => {
       const el = e.target.closest('[data-sh]'); if (!el) return;
       root.onclick = null; closeSheet();
-      if (el.dataset.sh === 'read') readOrder(m, one); else fileShared(m, files, el.dataset.sh);
+      if (el.dataset.sh === 'read') readOrder(m, one); else if (el.dataset.sh === 'brief') brSaveReturned(m, files); else fileShared(m, files, el.dataset.sh);
     };
   });
 }

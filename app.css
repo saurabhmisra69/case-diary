@@ -553,3 +553,5 @@ html.welcoming,html.welcoming body{overflow:hidden}
 .br-ul{margin:0;padding-left:18px;font-size:14px}.br-ul li{margin:3px 0}
 .br-doc{padding:8px 0;border-top:1px solid var(--line)}.br-doc small{color:var(--muted)}
 .br-meta{font-size:12.5px;color:var(--ink);margin-top:2px}.br-open{font-size:13px;color:#333;margin-top:4px}
+.act.br-big.br-due{background:#FFF1D6;border-color:var(--saffron,#C77D12)}
+.br-new{color:#fff;background:var(--saffron,#C77D12);border-radius:4px;padding:0 4px;font-size:11px}
