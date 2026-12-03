@@ -554,3 +554,13 @@ html.welcoming,html.welcoming body{overflow:hidden}
 .bd-main{display:flex;flex-direction:column;cursor:pointer;min-width:0}.bd-main b{font-size:13.5px}.bd-main span{font-size:13px}.bd-main small{color:var(--muted);font-size:12px}
 .bd-row:not(.mine) .bd-main b{font-weight:600}.bd-row.mine .bd-main span{font-weight:800}
 .bd-who{min-height:38px;padding:0 6px;font-size:13px}
+/* court holidays */
+.cd.hol{background:#F6E7E3}.cd.hol-all b{color:var(--red-ink,#9B1C1C)}
+.cd .hol-tag{font-style:normal;font-size:8.5px;line-height:1.05;color:var(--red-ink,#9B1C1C);font-weight:700;text-align:center;max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;padding:0 2px}
+.cd.on .hol-tag{color:#F3C9C0}
+@media (min-width:1000px){ .cd .hol-tag{font-size:10.5px} }
+.hol-banner{border-left:4px solid var(--red,#C0392B);padding:10px 14px;display:grid;gap:4px}
+.hol-banner .hol-h{color:var(--red-ink,#9B1C1C);font-size:12px;text-transform:uppercase;letter-spacing:.06em}
+.hol-banner div{display:flex;justify-content:space-between;gap:10px;font-size:13.5px}.hol-banner span{color:var(--muted)}
+.hol-banner small{color:var(--muted);font-size:12px}
+.hol-warn{margin-top:6px;padding:8px 10px;border-radius:6px;background:#FBEAE6;color:var(--red-ink,#9B1C1C);font-size:13.5px;font-weight:600}

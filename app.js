@@ -801,7 +801,7 @@ function sheetRecord(m, pre) {
       <div class="quick" style="grid-template-columns:1fr">${quick.map(([l, d]) => `<button class="${R.next === d ? 'on' : ''}" data-r="next" data-v="${d}"><span>${l}</span><small>${short(d)}</small></button>`).join('')}
         <button class="${R.next && !quick.some(q => q[1] === R.next) ? 'on' : ''}"><span>${R.next ? 'Change date' : 'Pick the next date'}</span><small>${R.next ? short(R.next) : 'tap to open the calendar'}</small><input type="date" data-r="pick" value="${R.next}" aria-label="Pick next date"></button></div>
       ${R.happened !== 'Reserved' ? `<button class="linkbtn" data-r="unl" style="margin:6px 0 0;${R.unl ? 'font-weight:800;color:var(--red)' : ''}">${R.unl ? '✓ Next date not known – will be marked Unlisted' : 'Next date not known? Mark Unlisted'}</button>` : ''}
-      ${R.next ? `<div class="picked"><b>${DOWL[parseIso(R.next).getDay()]}, ${dmy(R.next)}</b><span>${others ? others + ' other matter' + (others > 1 ? 's' : '') + ' that day' : 'No other matter that day'}</span></div>` : ''}
+      ${R.next ? `<div class="picked"><b>${DOWL[parseIso(R.next).getDay()]}, ${dmy(R.next)}</b><span>${others ? others + ' other matter' + (others > 1 ? 's' : '') + ' that day' : 'No other matter that day'}</span></div>${typeof holidayNote === 'function' ? holidayNote(m, R.next) : ''}` : ''}
     </div>
     <div class="grp"><span class="lbl">Fixed for</span><div class="chips">${FIXED_FOR.map(x => `<button class="chip blue ${R.purpose === x ? 'on' : ''}" data-r="purpose" data-v="${x}" style="min-height:40px;font-size:13px">${x}</button>`).join('')}</div>
       <input class="in" data-r="purposeText" value="${esc(FIXED_FOR.includes(R.purpose) ? '' : R.purpose)}" placeholder="Or type, e.g. Cross of PW2"></div>`}

@@ -28,15 +28,17 @@ VIEWS.calendar = function () {
     const dl = openDeadlines().filter(m => m.deadline === ds);
     const dots = [...ms.slice(0, 4).map(m => `<i style="background:${forumOf(m).c}"></i>`), ...past.slice(0, 3).map(() => '<i style="background:#C9C3B6"></i>'), ...(dl.length ? ['<i style="background:var(--red)"></i>'] : [])].slice(0, 5).join('');
     const sun = parseIso(ds).getDay() === 0;
-    cells += `<button class="cd ${ds === S.calDay ? 'on' : ''} ${ds === t ? 'today' : ''} ${sun ? 'sun' : ''}" data-act="calday" data-day="${ds}"><b>${d}</b>${ms.length ? `<small>${ms.length}</small>` : ''}<span class="dots">${dots}</span></button>`;
+    const hol = typeof holidaysOn === 'function' ? holidaysOn(ds) : null;
+    cells += `<button class="cd ${ds === S.calDay ? 'on' : ''} ${ds === t ? 'today' : ''} ${sun ? 'sun' : ''} ${hol ? 'hol' + (hol.hc && hol.dc ? ' hol-all' : '') : ''}" data-act="calday" data-day="${ds}"><b>${d}</b>${ms.length ? `<small>${ms.length}</small>` : ''}<span class="dots">${dots}</span>${hol ? holCell(ds) : ''}</button>`;
   }
   const sel = S.calDay, list = onDay(sel), done = doneOn(sel).filter(m => !list.includes(m)), dl = openDeadlines().filter(m => m.deadline === sel);
-  const legend = Object.values(FORUMS).map(f => `<span><i style="background:${f.c}"></i>${f.label.replace(/ \(.*\)/, '')}</span>`).join('') + '<span><i style="background:var(--red)"></i>Deadline</span>';
+  const legend = Object.values(FORUMS).map(f => `<span><i style="background:${f.c}"></i>${f.label.replace(/ \(.*\)/, '')}</span>`).join('') + '<span><i style="background:var(--red)"></i>Deadline</span>' + (typeof holidaysOn === 'function' ? '<span><i style="background:#E7C9C2"></i>Court holiday</span>' : '');
   return pageHead('Calendar', `<div class="calnav"><button data-act="calmove" data-d="-1" aria-label="Previous month">${I.left}</button><b>${MONL[mo - 1]} ${y}</b><button data-act="calmove" data-d="1" aria-label="Next month">${I.right}</button><button class="calToday" data-act="caltoday">Today</button></div>`) + `
   <main class="cal-main">
     <section class="card calcard"><div class="calgrid">${['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(d => `<span class="dh">${d}</span>`).join('')}${cells}</div><div class="legend">${legend}</div></section>
     <section class="list">
       <div class="h2"><h2>${DOWL[parseIso(sel).getDay()]}, ${dmy(sel)}</h2>${list.length ? `<button class="linkbtn" data-act="causelist" data-day="${sel}">Cause list ↓</button>` : ''}</div>
+      ${typeof holBanner === 'function' ? holBanner(sel) : ''}
       ${dl.map(m => `<button class="card row" data-act="open" data-id="${m.id}"><div class="item sm" style="background:var(--red)"><small>DUE</small><b>${esc(mrefBox(m))}</b></div><span class="m-col"><span class="m-title">${esc(m.deadlineFor || 'Deadline')}</span><span class="m-meta">${esc(m.title)}</span></span><span></span></button>`).join('')}
       ${list.length ? groupByCourt(list).map(([court, ms]) => { const f = forumOf(ms[0]); return `<span class="court-tag" style="background:${f.soft};color:${f.ink}">${esc(court)}</span>` + ms.map(matterCard).join(''); }).join('') : (dl.length || done.length ? '' : '<div class="card empty">Nothing listed on this day.</div>')}
       ${done.map(m => { const h = (m.hearings || []).filter(x => x.date === sel).slice(-1)[0]; return mWrap(`<button class="card row" data-act="open" data-id="${m.id}">${itemBox(m)}<span class="m-col"><span class="m-title">${esc(caseLine(m))}</span><span class="m-meta">${esc(h.happened)}${h.next ? ' · next ' + dmy(h.next) : ''}</span></span><span class="done-pill">Heard</span></button>`, m); }).join('')}

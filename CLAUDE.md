@@ -4,3 +4,8 @@ Standing instruction from Saurabh Misra (02.12.2026): whenever SM Chambers is up
 - Module count and dense-line count are computed automatically at run time from index.html's scripts + app.css (nothing to edit).
 - Release count is read live from GitHub; also raise `RELEASES` in welcome.js to the current commit count with each update.
 - When a release adds a user-visible feature, add it in plain words to the feature list in the `wc-about` paragraph.
+
+## Court holidays (holidays.js)
+High Court (Lucknow Bench) and district court (Lucknow) holidays per year. 2027 is PROVISIONAL (U.P. Govt public holidays) until the
+official calendars are out; a weekly scheduled task replaces it with the official High Court calendar 2027 and the subordinate courts
+calendar / Lucknow District Judge order, sets status 'official', and then switches itself off. Add each new year the same way.

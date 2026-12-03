@@ -10,7 +10,7 @@
 const BD_FROM_HOUR = 17;
 function bdDay() {
   const d = parseIso(todayIso()); d.setDate(d.getDate() + 1);
-  if (d.getDay() === 0) d.setDate(d.getDate() + 1);   // Sunday → Monday (so Saturday evening shows Monday)
+  for (let i = 0; i < 12 && (d.getDay() === 0 || (typeof isHolidayForAll === 'function' && isHolidayForAll(holIso(d)))); i++) d.setDate(d.getDate() + 1);   // Sundays and days when all courts are closed are skipped
   return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 }
 const bdWho = (m, day) => (m.boardWho && m.boardWho.date === day && m.boardWho.who) || m.allot || 'self';
