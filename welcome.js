@@ -7,7 +7,7 @@
   if (navigator.webdriver && !/[?&]welcome\b/.test(q)) return;   // automated checks only
   // Release count: one release per published update. RELEASES is the count at this update; when online the
   // app reads the live count from GitHub, so the cover page stays current without a manual edit.
-  const RELEASES = 191;
+  const RELEASES = 193;
   let rel = RELEASES;
   // Modules and lines are counted afresh from the app's own files every time it opens, so the cover keeps up with every update.
   // FEATURES is the list read out below; it is updated with each new feature (see CLAUDE.md in the repository).

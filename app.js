@@ -384,6 +384,9 @@ function render() {
   // the filter button pressed stays in view and highlighted (the row no longer jumps back to the start)
   const f2 = document.querySelector('.filters');
   if (f2) { f2.scrollLeft = keepX; const on = f2.querySelector('button.on'); if (on) { const l = on.offsetLeft - f2.offsetLeft, r = l + on.offsetWidth; if (l < f2.scrollLeft || r > f2.scrollLeft + f2.clientWidth) f2.scrollLeft = Math.max(0, l - (f2.clientWidth - on.offsetWidth) / 2); } }
+  // a newly opened page always starts at the top (only a refresh of the same page keeps its place)
+  const pg = [S.tab, S.filter, S.stf, S.tab === 'matter' ? S.mid : ''].join('|');
+  if (pg !== S.lastPage) { S.lastPage = pg; window.scrollTo(0, 0); }
 }
 function renderSignIn() {
   $('#app').innerHTML = `<section class="signin">
@@ -612,6 +615,7 @@ function openSheet(html) {
   document.body.style.overflow = 'hidden';
 }
 /* ---------- going back: every page has a back button; the phone's back gesture works the same way ---------- */
+try { history.scrollRestoration = 'manual'; } catch (e) {}   // Back must not drop a page in the middle
 function navPush() {
   S.nav.push({ tab: S.tab, filter: S.filter, stf: S.stf, mid: S.mid, prevTab: S.prevTab });
   if (S.nav.length > 50) S.nav.shift();
