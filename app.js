@@ -452,6 +452,7 @@ function viewHome() {
     ${typeof stayToday === 'function' ? stayToday() : ''}
     ${typeof callsToday === 'function' ? callsToday() : ''}
     ${typeof shotButton === 'function' ? shotButton('home') : typeof hcListButton === 'function' ? hcListButton() : ''}
+    ${typeof boardBanner === 'function' ? boardBanner() : ''}
     ${typeof detailsToday === 'function' ? detailsToday() : ''}
     ${briefHtml(list, deadlines, fees)}
     ${(() => { const rr = live().flatMap(m => retainerDue(m).map(x => ({ m, ...x }))); return rr.length ? `<section class="list"><div class="h2"><h2>Retainers</h2></div>${rr.map(x => `<button class="card row" data-act="open" data-id="${x.m.id}"><div class="item sm" style="background:var(--adv)"><small>${x.kind === 'bill' ? 'BILL' : 'TERM'}</small><b>${dmy(x.date).slice(0, 5)}</b></div><span class="m-col"><span class="m-title">${esc(x.m.title || x.m.clients)}</span><span class="m-meta">${esc(x.text)}</span></span></button>`).join('')}</section>` : ''; })()}
