@@ -543,3 +543,13 @@ html.welcoming,html.welcoming body{overflow:hidden}
 .cf-t th,.cf-t td{border:1px solid var(--line);padding:5px 6px;text-align:left;vertical-align:top}
 .cf-t th{background:var(--chip);font-size:12px}
 .cf-text{margin:0;font-size:14px}
+/* case brief from the papers */
+.act.br-big{width:100%;min-height:54px;background:#FBF6E8;color:#0F203A;border:2px solid #C9A227;font-size:15.5px;font-weight:800;flex-direction:column;gap:2px;line-height:1.2;margin-top:-4px}
+.act.br-big small{font-size:12px;font-weight:600;color:var(--muted)}
+.br-tabs{display:flex;width:100%}.br-tabs button{flex:1;min-height:42px;font-size:15px}
+.br-busy{display:flex;align-items:center;gap:10px;padding:12px;border-radius:8px;background:var(--chip);font-weight:700;font-size:14px}
+.br-busy .spin{width:18px;height:18px;border:3px solid var(--line);border-top-color:var(--hc,#1B2A4A);border-radius:50%;animation:brspin .8s linear infinite;flex:none}
+@keyframes brspin{to{transform:rotate(360deg)}}
+.br-ul{margin:0;padding-left:18px;font-size:14px}.br-ul li{margin:3px 0}
+.br-doc{padding:8px 0;border-top:1px solid var(--line)}.br-doc small{color:var(--muted)}
+.br-meta{font-size:12.5px;color:var(--ink);margin-top:2px}.br-open{font-size:13px;color:#333;margin-top:4px}

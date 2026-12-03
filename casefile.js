@@ -60,7 +60,7 @@ function cfRows(m) {
 const cfStamp = () => { const d = new Date(); return dmy(todayIso()) + ', ' + d.toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' }); };
 
 function cfHtml(m) {
-  return cfRows(m).map(s => `<section class="cf-sec"><h3>${esc(s.title)}</h3>${
+  return cfRows(m).filter(s => !s.kv || s.kv.length).map(s => `<section class="cf-sec"><h3>${esc(s.title)}</h3>${
     s.kv ? `<dl class="cf-kv">${s.kv.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v).replace(/\n/g, '<br>')}</dd>`).join('')}</dl>`
     : s.text ? `<p class="cf-text">${esc(s.text).replace(/\n/g, '<br>')}</p>`
     : s.rows.length ? `<div class="cf-tw"><table class="cf-t"><thead><tr>${s.head.map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${s.rows.map(r => `<tr>${r.map(c => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`
