@@ -32,6 +32,7 @@ function cfRows(m) {
     ...(isOpen(m) ? [['Next date', nd || (st ? 'Stayed – no date' : (typeof isUnlisted === 'function' && isUnlisted(m)) ? 'UNLISTED – date to be found' : 'Not fixed')], ['Fixed for', m.purpose], ['Item no.', m.item]] : []),
     ['Stay by High Court', st],
     ...(low && (low.caseNo || low.court) ? [['Trial court case', [low.court, low.caseNo].filter(Boolean).join(', ')], ['Trial court stayed?', m.lower && m.lower.stayed === 'yes' ? 'Yes' + (m.lower.date ? ' – since ' + dmy(m.lower.date) : '') : m.lower && m.lower.stayed === 'no' ? 'No' : '']] : []),
+    ...(m.forum === 'HC' && typeof connOf === 'function' && connOf(m).length ? [['Connected cases', (m.connLead ? 'This matter is the lead case\n' : '') + connOf(m).map(x => (x.lead ? '[Lead] ' : '') + connLabel(x) + (x.note ? ' (' + x.note + ')' : '')).join('\n')]] : []),
     ['Deadline', m.deadline ? dmy(m.deadline) + (m.deadlineDone ? ' (done)' : '') : ''],
   ];
   const S3 = [['Client mobile', m.phone || ci.phone], ['Alternate contact', [m.altName || ci.altName, m.altPhone || ci.altPhone].filter(Boolean).join(' – ')], ['WhatsApp', m.whatsapp || ci.whatsapp], ['Email', m.email || ci.email]];

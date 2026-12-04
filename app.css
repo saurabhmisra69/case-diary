@@ -564,3 +564,7 @@ html.welcoming,html.welcoming body{overflow:hidden}
 .hol-banner div{display:flex;justify-content:space-between;gap:10px;font-size:13.5px}.hol-banner span{color:var(--muted)}
 .hol-banner small{color:var(--muted);font-size:12px}
 .hol-warn{margin-top:6px;padding:8px 10px;border-radius:6px;background:#FBEAE6;color:var(--red-ink,#9B1C1C);font-size:13.5px;font-weight:600}
+/* connected cases (High Court) */
+.fx-conns{display:flex;flex-direction:column;gap:3px}
+.fx-conn{display:block}.fx-conn small{font-weight:600;color:var(--muted)}
+.cn-lead{font-size:10.5px;letter-spacing:.05em;background:var(--hc,#1B2A4A);color:#fff;border-radius:4px;padding:1px 5px;vertical-align:1px}
