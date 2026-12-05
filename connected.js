@@ -34,7 +34,15 @@ function sheetConn(m, addOpen) {
       <div class="field"><label for="cn_note">Note <small>(optional)</small></label><input class="in" id="cn_note" placeholder="e.g. connected by order dated 12.11.2026; other side's petition"></div>
       <label class="term"><input type="checkbox" id="cn_lead"><span>The case being added is the lead case</span></label>
       <button class="save" id="cn_add">Add connected case</button></div>`);
-  $('#cn_self').onchange = e => { change(() => { m.connLead = e.target.checked; if (e.target.checked) (m.conn || []).forEach(c => { c.lead = false; }); touch(m); }); };
+  $('#cn_self').onchange = e => { const on = e.target.checked; change(() => {
+    m.connLead = on; if (on) (m.conn || []).forEach(c => { c.lead = false; });
+    logChange(m, on ? 'Marked as the lead case' : 'No longer the lead case'); touch(m);
+    for (const c of (m.conn || [])) {   // the connected matters in the diary show it too
+      const t = c.mid ? find(c.mid) : null; if (!t) continue;
+      for (const x of (t.conn || [])) { if (x.mid === m.id) x.lead = on; else if (on) x.lead = false; }
+      if (on) t.connLead = false; touch(t);
+    }
+  }); };
   $('#cn_add').onclick = () => {
     const mid = $('#cn_pick').value, v = { type: $('#cn_type').value.trim(), caseNo: $('#cn_no').value.trim(), title: $('#cn_title').value.trim(), note: $('#cn_note').value.trim(), lead: $('#cn_lead').checked };
     if (!mid && !v.caseNo && !v.title) return toast('Choose a matter from the diary, or type the case no. / parties');
