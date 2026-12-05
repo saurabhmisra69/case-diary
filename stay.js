@@ -19,20 +19,27 @@ function sheetStay(m) {
   const st = m.stay && m.stay.on ? m.stay : null;
   const hcs = live().filter(x => x.forum === 'HC' && x.id !== m.id).sort((a, b) => (isOpen(b) - isOpen(a)) || (b.year - a.year) || (b.n - a.n));
   const same = x => (x.clients || '') === (m.clients || '') || (x.clientCode && x.clientCode === m.clientCode);
-  const pre = st ? st.hcId : (hcs.find(x => isOpen(x) && same(x)) || {}).id || '';
+  const pre = st ? st.hcId || '' : '';   // never guessed: a wrong guess kept showing the wrong High Court case
   openSheet(`<div class="s-head"><div><small>${esc(mref(m))} · ${esc(caseLineOf(m))}</small><h1>${st ? 'Stay by High Court' : 'Stayed by High Court'}</h1></div><button class="x" data-act="close" aria-label="Close">${I.x}</button></div>
     ${st ? `<div class="picked" style="background:var(--tr-soft)"><b>${esc(stayText(m))}</b><span>${stayDays(m) !== '' ? stayDays(m) + ' days' : ''}${st.note ? ' · ' + esc(st.note) : ''}</span></div>` :
     '<p class="hint" style="margin:0 0 10px">The matter stops asking for a next date and shows STAYED until you mark the stay over.</p>'}
     <div class="field"><label for="sy_date">STAY ORDER DATE</label><input class="in" type="date" id="sy_date" value="${esc(st ? st.date : '')}"></div>
-    <div class="field"><label for="sy_hc">HIGH COURT CASE IN WHICH THE STAY WAS GRANTED</label><select class="in" id="sy_hc"><option value="">Not in SM Chambers — type the number below</option>${hcs.map(x => `<option value="${x.id}" ${x.id === pre ? 'selected' : ''}>${esc(mref(x))} · ${esc(caseLineOf(x))} · ${esc((x.title || x.clients || '').slice(0, 40))}${isOpen(x) ? '' : ' (decided)'}</option>`).join('')}</select></div>
+    <div class="field"><label for="sy_hc">HIGH COURT CASE IN WHICH THE STAY WAS GRANTED</label><select class="in" id="sy_hc"><option value="">Not in SM Chambers — type the number below</option>${hcs.map(x => `<option value="${x.id}" ${x.id === pre ? 'selected' : ''}>${same(x) ? '★ ' : ''}${esc(mref(x))} · ${esc(caseLineOf(x))} · ${esc((x.title || x.clients || '').slice(0, 40))}${isOpen(x) ? '' : ' (decided)'}</option>`).join('')}</select></div>
     <div class="field"><label for="sy_no">HIGH COURT CASE NO. (if not in SM Chambers)</label><input class="in" id="sy_no" value="${esc(st ? st.hcNo || '' : '')}" placeholder="e.g. 482 No. 3759/2026"></div>
     <div class="field"><label for="sy_note">NOTE</label><input class="in" id="sy_note" value="${esc(st ? st.note || '' : '')}" placeholder="e.g. further proceedings stayed"></div>
     <button class="save" id="sy_save" style="width:100%">${st ? 'Save changes' : 'Mark as stayed'}</button>
     ${st ? `<div class="grp" style="margin-top:14px;padding-top:12px;border-top:1px dashed var(--line)"><span class="lbl">Stay over?</span>
       <div class="field"><label for="sy_end">STAY VACATED / ENDED ON</label><input class="in" type="date" id="sy_end" value="${todayIso()}"></div>
       <button class="act blue" id="sy_over" style="width:100%;min-height:46px">Stay vacated / over — get the trial court date</button></div>` : ''}`);
+  $('#sy_hc').onchange = e => { if (e.target.value) $('#sy_no').value = ''; };
+  $('#sy_no').oninput = e => { if (e.target.value.trim()) $('#sy_hc').value = ''; };
   $('#sy_save').onclick = () => {
-    const date = $('#sy_date').value, hcId = $('#sy_hc').value, hcNo = $('#sy_no').value.trim(), note = $('#sy_note').value.trim();
+    const date = $('#sy_date').value, note = $('#sy_note').value.trim();
+    let hcId = $('#sy_hc').value, hcNo = $('#sy_no').value.trim();
+    if (hcId && hcNo) {   // both given: the typed number wins, unless it is the chosen case itself
+      const h = find(hcId), dg = x => (String(x || '').match(/\d+\s*\/\s*\d+/) || [''])[0].replace(/\s/g, '');
+      if (h && dg(h.caseNo) && dg(h.caseNo) === dg(hcNo)) hcNo = ''; else hcId = '';
+    }
     if (!hcId && !hcNo) return toast('Choose the High Court case, or type its number');
     change(() => {
       const was = m.nextDate;
