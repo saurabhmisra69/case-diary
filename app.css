@@ -573,3 +573,5 @@ html.welcoming,html.welcoming body{overflow:hidden}
 .ref-box small{font-size:10px;font-weight:800;letter-spacing:.08em;opacity:.7}
 .ref-box b{font-family:var(--mono);font-size:15px;font-weight:700;letter-spacing:.02em;white-space:nowrap}
 .item small.item-ref{margin-top:2px;font-size:9px;letter-spacing:0;font-family:var(--mono);opacity:.9;white-space:nowrap}
+.wc-ver{margin:2px 0 0;font-family:"IBM Plex Sans",sans-serif;font-size:12px;letter-spacing:.06em;color:#E8D8AE;animation-delay:.95s}
+.wc-ver b{font-family:"IBM Plex Mono",monospace;font-weight:600;color:#F0CF6A}

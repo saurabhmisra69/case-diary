@@ -3,6 +3,7 @@
 Standing instruction from Saurabh Misra (02.12.2026): whenever SM Chambers is updated, the cover page must be updated too.
 - Module count and dense-line count are computed automatically at run time from index.html's scripts + app.css (nothing to edit).
 - Release count is read live from GitHub; also raise `RELEASES` in welcome.js to the current commit count with each update.
+- Version: bump the CACHE name in sw.js (case-diary-vX.Y.Z) with each update; the cover reads it live. Also set `VERSION` and `UPDATED` in welcome.js to match (fallback when offline).
 - When a release adds a user-visible feature, add it in plain words to the feature list in the `wc-about` paragraph.
 
 ## Court holidays (holidays.js)
