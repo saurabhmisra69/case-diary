@@ -209,7 +209,7 @@ function sheetPickClient() {
   const gs = clientGroups().filter(g => g.key !== '(no client name)');
   openSheet(`<div class="s-head"><div><small style="color:var(--wa)">Plan a call</small><h1>Which client?</h1></div><button class="x" data-act="close" aria-label="Close">${I.x}</button></div>
     <label class="search">${I.search}<input type="search" id="pk_q" placeholder="Search clients"></label><div id="pk_l" class="list" style="margin-top:8px"></div>`);
-  const draw = q => { const s = (q || '').toLowerCase(); $('#pk_l').innerHTML = gs.filter(g => !s || g.name.toLowerCase().includes(s)).slice(0, 40).map(g => `<button class="frow" data-pk="${esc(g.key)}"><span class="fname">${esc(g.name)}<small>${g.ms.length} matter${g.ms.length === 1 ? '' : 's'}${g.phone ? ' · ' + esc(g.phone) : ''}</small></span></button>`).join(''); };
+  const draw = q => { const s = (q || '').toLowerCase(); $('#pk_l').innerHTML = gs.filter(g => !s || g.name.toLowerCase().includes(s)).slice(0, 40).map(g => `<button class="frow" data-pk="${esc(g.key)}"><span class="ficon" style="background:var(--wa-soft,#E3F1E8);color:var(--wa,#1F7A4D);font-size:12px">${esc(g.name.replace(/^(smt|shri|sri|dr|mr|mrs|ms)\.?\s+/i, '').split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase())}</span><span class="fname">${esc(g.name)}<small>${g.ms.length} matter${g.ms.length === 1 ? '' : 's'}${g.phone ? ' · ' + esc(g.phone) : ''}</small></span></button>`).join(''); };
   draw(''); $('#pk_q').oninput = e => draw(e.target.value);
   $('#pk_l').onclick = e => { const b = e.target.closest('[data-pk]'); if (b) sheetPlanCall({ k: b.dataset.pk }); };
 }
