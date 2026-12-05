@@ -3,7 +3,7 @@
    Code only in this repository; all case data lives in the user's own OneDrive. */
 'use strict';
 
-const APP_VERSION = '1.114.2';   // fallback only: the version shown is read live from sw.js (see welcome.js)
+const APP_VERSION = '1.114.3';   // fallback only: the version shown is read live from sw.js (see welcome.js)
 const CLIENT_ID = 'df289e5d-2a3c-4280-b4be-b440bfe8ea8b';
 const SCOPES = ['User.Read', 'Files.ReadWrite', 'Calendars.ReadWrite'];
 const DIARY_DIR = 'Case Diary';
@@ -434,7 +434,7 @@ function viewHome() {
   const list = onDay(S.day), done = doneOn(S.day).filter(m => !list.includes(m));
   const fees = live().reduce((s, m) => s + feeDue(m), 0), feeClients = live().filter(m => feeDue(m) > 0).length;
   const need = live().filter(needsDate);
-  const pending = live().filter(m => m.status === 'Pending' || m.status === 'Reserved');
+  const pending = live().filter(m => typeof pendingInCourt === 'function' ? pendingInCourt(m) : (m.status === 'Pending' || m.status === 'Reserved'));
 
   return `<header class="top">
     <div class="top-row">
@@ -470,7 +470,7 @@ function viewHome() {
       <button class="tile" style="background:var(--saffron-soft)" data-act="filter" data-f="fees"><span style="color:var(--saffron-ink)">Fees pending</span><b style="color:var(--saffron-ink)">${rupees(fees)}</b><span>${feeClients} matter${feeClients === 1 ? '' : 's'}</span></button>
       <button class="tile" style="background:var(--hc-soft)" data-act="filter" data-f="need_hc"><span style="color:var(--hc)">High Court – need a date</span><b style="color:var(--hc)">${need.filter(m => courtGroup(m) === 0).length}</b><span>Date passed or blank${live().some(m => isUnlisted(m) && courtGroup(m) === 0) ? ' · ' + live().filter(m => isUnlisted(m) && courtGroup(m) === 0).length + ' unlisted' : ''}</span></button>
       <button class="tile" style="background:var(--dc-soft)" data-act="filter" data-f="need_trial"><span style="color:var(--dc-ink)">Trial courts – need a date</span><b style="color:var(--dc-ink)">${need.filter(m => courtGroup(m) === 1).length}</b><span>District courts, tribunals, commissions${live().some(m => isUnlisted(m) && courtGroup(m) === 1) ? ' · ' + live().filter(m => isUnlisted(m) && courtGroup(m) === 1).length + ' unlisted' : ''}</span></button>
-      <button class="tile" style="background:var(--chip)" data-act="filter" data-f="pending"><span style="color:var(--ink)">Pending matters</span><b style="color:var(--ink)">${pending.length}</b><span>Including reserved</span></button>
+      <button class="tile" style="background:var(--chip)" data-act="${typeof sheetPending === 'function' ? 'pendsum' : 'filter'}" data-f="pending"><span style="color:var(--ink)">Pending matters</span><b style="color:var(--ink)">${pending.length}</b><span>All courts · tap for court-wise</span></button>
       <button class="tile" style="background:var(--tr-soft)" data-act="filter" data-f="stayed"><span style="color:var(--tr-ink)">Stayed by superior court</span><b style="color:var(--tr-ink)">${live().filter(isStayed).length}</b><span>Trial court matters — no dates taken</span></button>
       ${typeof callTile === 'function' ? callTile() : ''}
       ${typeof allotTile === 'function' ? allotTile() : ''}
