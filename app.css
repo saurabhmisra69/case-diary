@@ -584,3 +584,7 @@ html.welcoming,html.welcoming body{overflow:hidden}
 .pd-of{margin-top:10px;font-size:13.5px;color:var(--muted)}.pd-of b{color:var(--ink)}
 .pd-row{display:flex!important;flex-direction:row!important;justify-content:space-between!important;align-items:center;gap:10px;width:100%;min-height:44px;padding:10px 4px;border:0;border-bottom:1px solid var(--line);background:none;font-size:14px;text-align:left;cursor:pointer;color:var(--ink)}
 .pd-row span{flex:1;text-align:left}.pd-row b{font-size:16px;min-width:28px;text-align:right;flex:none}
+.pd-list{display:block}
+.pd-mrow{display:block!important;width:100%;text-align:left;padding:10px 4px;border:0;border-bottom:1px solid var(--line);background:none;cursor:pointer;color:var(--ink)}
+.pd-mrow>span{display:block;font-weight:700;font-size:14.5px;line-height:1.35}
+.pd-mrow small{display:block;font-weight:500;font-size:12.5px;color:var(--muted);margin-top:2px}

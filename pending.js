@@ -22,7 +22,7 @@ function sheetPending(only) {
     const ms = all.filter(m => pdCourt(m) === only).sort((a, b) => (a.nextDate || '9999').localeCompare(b.nextDate || '9999'));
     return openSheet(`<div class="s-head"><div><small>Pending · ${ms.length} matter${ms.length === 1 ? '' : 's'}</small><h1>${esc(only)}</h1></div><button class="x" data-act="close" aria-label="Close">${I.x}</button></div>
       <button class="linkbtn" data-pd="back" style="margin-bottom:8px">‹ All courts</button>
-      <div class="list">${ms.map(m => `<button class="frow" data-act="open" data-id="${m.id}"><span class="fname">${esc(caseLine(m))} – ${esc(m.title || m.clients || '')}<small>${m.nextDate ? 'Next date ' + dmy(m.nextDate) + (m.purpose ? ' · ' + esc(m.purpose) : '') : typeof isStayed === 'function' && isStayed(m) ? 'Stayed by High Court' : typeof isUnlisted === 'function' && isUnlisted(m) ? 'Unlisted' : 'No next date'} · ${esc(m.status || 'Pending')}</small></span></button>`).join('')}</div>`);
+      <div class="pd-list">${ms.map(m => `<button class="pd-mrow" data-act="open" data-id="${m.id}"><span>${esc(caseLine(m))} – ${esc(m.title || m.clients || '')}<small>${m.nextDate ? 'Next date ' + dmy(m.nextDate) + (m.purpose ? ' · ' + esc(m.purpose) : '') : typeof isStayed === 'function' && isStayed(m) ? 'Stayed by High Court' : typeof isUnlisted === 'function' && isUnlisted(m) ? 'Unlisted' : 'No next date'} · ${esc(m.status || 'Pending')}</small></span></button>`).join('')}</div>`);
   }
   openSheet(`<div class="s-head"><div><small>All courts together</small><h1>Pending matters</h1></div><button class="x" data-act="close" aria-label="Close">${I.x}</button></div>
     <div class="pd-total"><b>${all.length}</b><span>matters pending in all courts</span></div>
