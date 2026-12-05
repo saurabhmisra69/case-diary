@@ -13,7 +13,7 @@ function cfRows(m) {
   const allot = m.allot && m.allot !== 'self' && typeof jName === 'function' ? jName(m.allot) : (m.allot === 'self' ? 'Self' : '');
   const f = typeof furtherOf === 'function' ? furtherOf(m) : null;
   const st = m.stay && m.stay.on ? (typeof stayText === 'function' ? stayText(m) : 'Stayed by High Court') + (m.stay.note ? ' (' + m.stay.note + ')' : '') : '';
-  const low = m.forum === 'HC' && typeof lowerOf === 'function' ? lowerOf(m) : null;
+  const low = (typeof isSuperMatter === 'function' ? isSuperMatter(m) : m.forum === 'HC') && typeof lowerOf === 'function' ? lowerOf(m) : null;
   const ci = typeof clientInfo === 'function' && m.clients ? clientInfo(m.clients) : {};
   const nd = m.nextDate ? DOWL[parseIso(m.nextDate).getDay()] + ', ' + dmy(m.nextDate) : '';
   const S1 = [
@@ -30,7 +30,7 @@ function cfRows(m) {
     ...(!isOpen(m) ? [[m.status === 'Decided' ? 'Date of decision' : 'Date closed', (m.decidedOn || m.closedOn) ? dmy(m.decidedOn || m.closedOn) : '']] : []),
     ...(!isOpen(m) && f ? [['Further action', f.need === 'no' ? 'No' : 'Yes – ' + (f.what || '') + (f.by ? ', by ' + dmy(f.by) : '') + (f.done ? ' (done ' + dmy(f.done) + ')' : '') + (f.note ? ' – ' + f.note : '')]] : []),
     ...(isOpen(m) ? [['Next date', nd || (st ? 'Stayed – no date' : (typeof isUnlisted === 'function' && isUnlisted(m)) ? 'UNLISTED – date to be found' : 'Not fixed')], ['Fixed for', m.purpose], ['Item no.', m.item]] : []),
-    ['Stay by High Court', st],
+    ['Stay of proceedings', st],
     ...(low && (low.caseNo || low.court) ? [['Trial court case', [low.court, low.caseNo].filter(Boolean).join(', ')], ['Trial court stayed?', m.lower && m.lower.stayed === 'yes' ? 'Yes' + (m.lower.date ? ' – since ' + dmy(m.lower.date) : '') : m.lower && m.lower.stayed === 'no' ? 'No' : '']] : []),
     ...(m.forum === 'HC' && typeof connOf === 'function' && connOf(m).length ? [['Connected cases', (m.connLead ? 'This matter is the lead case\n' : '') + connOf(m).map(x => (x.lead ? '[Lead] ' : '') + connLabel(x) + (x.note ? ' (' + x.note + ')' : '')).join('\n')]] : []),
     ['Deadline', m.deadline ? dmy(m.deadline) + (m.deadlineDone ? ' (done)' : '') : ''],

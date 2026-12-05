@@ -471,7 +471,7 @@ function viewHome() {
       <button class="tile" style="background:var(--hc-soft)" data-act="filter" data-f="need_hc"><span style="color:var(--hc)">High Court – need a date</span><b style="color:var(--hc)">${need.filter(m => courtGroup(m) === 0).length}</b><span>Date passed or blank${live().some(m => isUnlisted(m) && courtGroup(m) === 0) ? ' · ' + live().filter(m => isUnlisted(m) && courtGroup(m) === 0).length + ' unlisted' : ''}</span></button>
       <button class="tile" style="background:var(--dc-soft)" data-act="filter" data-f="need_trial"><span style="color:var(--dc-ink)">Trial courts – need a date</span><b style="color:var(--dc-ink)">${need.filter(m => courtGroup(m) === 1).length}</b><span>District courts, tribunals, commissions${live().some(m => isUnlisted(m) && courtGroup(m) === 1) ? ' · ' + live().filter(m => isUnlisted(m) && courtGroup(m) === 1).length + ' unlisted' : ''}</span></button>
       <button class="tile" style="background:var(--chip)" data-act="filter" data-f="pending"><span style="color:var(--ink)">Pending matters</span><b style="color:var(--ink)">${pending.length}</b><span>Including reserved</span></button>
-      <button class="tile" style="background:var(--tr-soft)" data-act="filter" data-f="stayed"><span style="color:var(--tr-ink)">Stayed by High Court</span><b style="color:var(--tr-ink)">${live().filter(isStayed).length}</b><span>Trial court matters — no dates taken</span></button>
+      <button class="tile" style="background:var(--tr-soft)" data-act="filter" data-f="stayed"><span style="color:var(--tr-ink)">Stayed by superior court</span><b style="color:var(--tr-ink)">${live().filter(isStayed).length}</b><span>Trial court matters — no dates taken</span></button>
       ${typeof callTile === 'function' ? callTile() : ''}
       ${typeof allotTile === 'function' ? allotTile() : ''}
       <button class="tile wide" style="background:var(--hc-soft)" data-act="tab" data-tab="limit"><span style="color:var(--hc)">Limitation</span><b style="color:var(--hc);font-size:19px">Calculate last date</b><span>Appeal, revision, review, s.34, NI Act and more</span></button>
@@ -551,7 +551,7 @@ function viewMatters() {
     .sort((a, b) => f === 'deadline' ? a.deadline.localeCompare(b.deadline) : ((isOpen(b) - isOpen(a)) || ((+a.year || 0) - (+b.year || 0)) || ((+a.n || 0) - (+b.n || 0))));
   // Need a date / Unlisted: High Court matters first, then trial courts, then tribunals, consumer and revenue
   const grouped = f === 'need' || f === 'unlisted';
-  const pageTitle = f === 'further' ? 'Further action to take' : f === 'stayed' ? 'Stayed by High Court' : f === 'need_hc' ? 'High Court – need a date' : f === 'need_trial' ? 'Trial courts – need a date' : '';
+  const pageTitle = f === 'further' ? 'Further action to take' : f === 'stayed' ? 'Stayed by High Court / Sessions Court' : f === 'need_hc' ? 'High Court – need a date' : f === 'need_trial' ? 'Trial courts – need a date' : '';
   if (grouped) ms.sort((a, b) => (courtGroup(a) - courtGroup(b)) || ((a.nextDate || '') .localeCompare(b.nextDate || '')) || ((+a.year || 0) - (+b.year || 0)) || ((+a.n || 0) - (+b.n || 0)));
   const firstShut = f === 'deadline' || grouped ? -1 : ms.findIndex(m => !isOpen(m)), split = firstShut > 0;   // a heading between pending and decided
   const chip = (k, l) => `<button class="${f === k ? 'on' : ''}" data-act="filter" data-f="${k}">${l}</button>`;

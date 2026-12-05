@@ -7,7 +7,7 @@
   if (navigator.webdriver && !/[?&]welcome\b/.test(q)) return;   // automated checks only
   // Release count: one release per published update. RELEASES is the count at this update; when online the
   // app reads the live count from GitHub, so the cover page stays current without a manual edit.
-  const RELEASES = 203;
+  const RELEASES = 204;
   let rel = RELEASES;
   // Modules and lines are counted afresh from the app's own files every time it opens, so the cover keeps up with every update.
   // FEATURES is the list read out below; it is updated with each new feature (see CLAUDE.md in the repository).
@@ -33,7 +33,7 @@
       <p class="wc-special">Specially designed, developed and customised<br>for <b>Saurabh Misra, Advocate</b></p>
       <p class="wc-court"><span>High Court of Judicature at Allahabad</span><i class="wc-sep"> · </i><span>Lucknow Bench</span></p>
       <p class="wc-by">by <b>Harsh Mishra</b> <span>(Senior Software Engineer)</span></p>
-      <p class="wc-about">SM Chambers is <em><span id="wc-mod">${mod}</span> program modules</em>, about <em><span id="wc-lines">${fmt(lines)}</span> dense lines</em> (roughly <span id="wc-ord">${ord(lines)}</span> lines of ordinary code), refined over <em><span id="wc-rel">${rel}</span> releases</em>. It covers matters and stages with the matter reference shown in a box on every matter, voice entry in English and Hindi, phone calls with clients and planned call-backs, High Court stays on trial court matters, connected cases in the High Court, decided matters with date of decision and further action, full case details of every matter to download or print, tomorrow's board court by court with lists for juniors on WhatsApp, High Court and district court holidays on the calendar, client engagement forms with Standard and Strategic plans, fees and date fees (with date fees kept by juniors), bills and receipts with TDS, fee-plan and consultation posters, Word documents in English and Hindi, OneDrive and Outlook integration, Supreme Today, Bare Acts, juniors, conflict checks, backups and an app lock.</p>
+      <p class="wc-about">SM Chambers is <em><span id="wc-mod">${mod}</span> program modules</em>, about <em><span id="wc-lines">${fmt(lines)}</span> dense lines</em> (roughly <span id="wc-ord">${ord(lines)}</span> lines of ordinary code), refined over <em><span id="wc-rel">${rel}</span> releases</em>. It covers matters and stages with the matter reference shown in a box on every matter, voice entry in English and Hindi, phone calls with clients and planned call-backs, stays of trial court matters by the High Court or by the Sessions / District Court (in a revision or appeal), connected cases in the High Court, decided matters with date of decision and further action, full case details of every matter to download or print, tomorrow's board court by court with lists for juniors on WhatsApp, High Court and district court holidays on the calendar, client engagement forms with Standard and Strategic plans, fees and date fees (with date fees kept by juniors), bills and receipts with TDS, fee-plan and consultation posters, Word documents in English and Hindi, OneDrive and Outlook integration, Supreme Today, Bare Acts, juniors, conflict checks, backups and an app lock.</p>
       <p class="wc-tap"><span class="wc-pc">Click anywhere to enter</span><span class="wc-ph">Tap anywhere to enter</span></p>
     </div>
   </div>`;
