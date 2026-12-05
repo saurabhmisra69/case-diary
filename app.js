@@ -3,7 +3,7 @@
    Code only in this repository; all case data lives in the user's own OneDrive. */
 'use strict';
 
-const APP_VERSION = '1.9.1';
+const APP_VERSION = '1.114.0';   // fallback only: the version shown is read live from sw.js (see welcome.js)
 const CLIENT_ID = 'df289e5d-2a3c-4280-b4be-b440bfe8ea8b';
 const SCOPES = ['User.Read', 'Files.ReadWrite', 'Calendars.ReadWrite'];
 const DIARY_DIR = 'Case Diary';
@@ -581,7 +581,7 @@ function viewMore() {
   const n = live().length;
   return `<header class="phead"><div class="top-row"><div class="tr-l">${backBtn()}<h1>More</h1></div><button id="syncbtn" class="sync" data-act="sync"></button></div></header>
   <main><div class="menu">
-    <div class="card"><b style="display:block;font-size:17px">Saurabh Misra &amp; Associates – Chambers</b><small style="color:var(--muted)">SM Chambers</small><div class="kv" style="margin-top:10px"><span>Signed in as</span><b>${esc(S.account?.username || '')}</b><span>Matters</span><b>${n}</b><span>Saved in</span><b>OneDrive › SM Chambers data</b><span>Version</span><b>${APP_VERSION}</b></div></div>
+    <div class="card"><b style="display:block;font-size:17px">Saurabh Misra &amp; Associates – Chambers</b><small style="color:var(--muted)">SM Chambers</small><div class="kv" style="margin-top:10px"><span>Signed in as</span><b>${esc(S.account?.username || '')}</b><span>Matters</span><b>${n}</b><span>Saved in</span><b>OneDrive › SM Chambers data</b><span>Version</span><b><span data-smver>${window.SM_VERSION || APP_VERSION}</span>${window.SM_UPDATED ? ' · updated ' + window.SM_UPDATED : ''}</b></div></div>
     ${typeof langSwitch === 'function' ? langSwitch() : ''}
     <button data-act="dashboard">Practice dashboard <small>matters, results, income</small></button>
     <button data-act="tab" data-tab="fees">Fees <small>dues and payments</small></button>

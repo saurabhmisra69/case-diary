@@ -2,14 +2,20 @@
    Not shown when the app is returning from Microsoft sign-in or receiving shared papers. */
 'use strict';
 (function () {
+  // Version shown on the cover and on More: read live from sw.js (its CACHE name, e.g. case-diary-v1.114.0) so it always matches what is running.
+  const VERSION = '1.114.0', UPDATED = '05.12.2026';
+  window.SM_VERSION = VERSION; window.SM_UPDATED = UPDATED;
+  if (window.fetch) fetch('sw.js', { cache: 'no-cache' }).then(r => r.ok ? r.text() : '').then(t => {
+    const m = /case-diary-v([\d.]+)/.exec(t || ''); if (!m) return;
+    window.SM_VERSION = m[1];
+    document.querySelectorAll('#wc-ver, [data-smver]').forEach(s => { s.textContent = m[1]; });
+  }).catch(() => {});
   const q = location.search + location.hash;
   if (/[?&#](share|code|error|state)=/.test(q)) return;
   if (navigator.webdriver && !/[?&]welcome\b/.test(q)) return;   // automated checks only
   // Release count: one release per published update. RELEASES is the count at this update; when online the
   // app reads the live count from GitHub, so the cover page stays current without a manual edit.
-  const RELEASES = 205;
-  // Version shown on the cover: read live from sw.js (its CACHE name, e.g. case-diary-v1.113.0) so it always matches what is running.
-  const VERSION = '1.113.0', UPDATED = '05.12.2026';
+  const RELEASES = 206;
   let rel = RELEASES;
   // Modules and lines are counted afresh from the app's own files every time it opens, so the cover keeps up with every update.
   // FEATURES is the list read out below; it is updated with each new feature (see CLAUDE.md in the repository).
@@ -35,7 +41,7 @@
       <p class="wc-special">Specially designed, developed and customised<br>for <b>Saurabh Misra, Advocate</b></p>
       <p class="wc-court"><span>High Court of Judicature at Allahabad</span><i class="wc-sep"> · </i><span>Lucknow Bench</span></p>
       <p class="wc-by">by <b>Harsh Mishra</b> <span>(Senior Software Engineer)</span></p>
-      <p class="wc-ver">Version <b id="wc-ver">${VERSION}</b> · updated <span id="wc-upd">${UPDATED}</span></p>
+      <p class="wc-ver">Version <b id="wc-ver">${window.SM_VERSION}</b> · updated <span id="wc-upd">${UPDATED}</span></p>
       <p class="wc-about">SM Chambers is <em><span id="wc-mod">${mod}</span> program modules</em>, about <em><span id="wc-lines">${fmt(lines)}</span> dense lines</em> (roughly <span id="wc-ord">${ord(lines)}</span> lines of ordinary code), refined over <em><span id="wc-rel">${rel}</span> releases</em>. It covers matters and stages with the matter reference shown in a box on every matter, voice entry in English and Hindi, phone calls with clients and planned call-backs, stays of trial court matters by the High Court or by the Sessions / District Court (in a revision or appeal), connected cases in the High Court, decided matters with date of decision and further action, full case details of every matter to download or print, tomorrow's board court by court with lists for juniors on WhatsApp, High Court and district court holidays on the calendar, client engagement forms with Standard and Strategic plans, fees and date fees (with date fees kept by juniors), bills and receipts with TDS, fee-plan and consultation posters, Word documents in English and Hindi, OneDrive and Outlook integration, Supreme Today, Bare Acts, juniors, conflict checks, backups and an app lock.</p>
       <p class="wc-tap"><span class="wc-pc">Click anywhere to enter</span><span class="wc-ph">Tap anywhere to enter</span></p>
     </div>
@@ -67,15 +73,12 @@
       try { localStorage.setItem('sm-codecount', JSON.stringify({ mod: srcs.length, lines: L })); } catch (e) {}
     } catch (e) {}
   })();
-  if (window.fetch) fetch('sw.js', { cache: 'no-cache' }).then(r => r.ok ? r.text() : '').then(t => {
-    const m = /case-diary-v([\d.]+)/.exec(t || ''); if (m) { const s = document.getElementById('wc-ver'); if (s) s.textContent = m[1]; }
-  }).catch(() => {});
   if (navigator.onLine !== false && window.fetch) {
     fetch('https://api.github.com/repos/saurabhmisra69/case-diary/commits/main', { headers: { Accept: 'application/vnd.github+json' } })
       .then(r => r.ok ? r.json() : null).then(j => {
         const d = j && j.commit && j.commit.committer && j.commit.committer.date; if (!d) return;
         const x = new Date(d), s = document.getElementById('wc-upd');
-        if (s && !isNaN(x)) s.textContent = String(x.getDate()).padStart(2, '0') + '.' + String(x.getMonth() + 1).padStart(2, '0') + '.' + x.getFullYear();
+        if (isNaN(x)) return; window.SM_UPDATED = String(x.getDate()).padStart(2, '0') + '.' + String(x.getMonth() + 1).padStart(2, '0') + '.' + x.getFullYear(); if (s) s.textContent = window.SM_UPDATED;
       }).catch(() => {});
     fetch('https://api.github.com/repos/saurabhmisra69/case-diary/commits?sha=main&per_page=1', { headers: { Accept: 'application/vnd.github+json' } })
       .then(r => { const m = /[?&]page=(\d+)>;\s*rel="last"/.exec(r.headers.get('link') || ''); return r.ok && m ? +m[1] : 0; })
