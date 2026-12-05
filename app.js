@@ -500,7 +500,7 @@ function briefHtml(list, deadlines, fees) {
 }
 function itemBox(m) {
   const f = forumOf(m);
-  return m.item ? `<div class="item" style="background:${f.c}"><small>ITEM</small><b>${esc(m.item)}</b></div>` : `<div class="item sm" style="background:${f.c}"><small>REF.</small><b>${esc(mrefBox(m))}</b></div>`;
+  return m.item ? `<div class="item" style="background:${f.c}"><small>ITEM</small><b>${esc(m.item)}</b><small class="item-ref">${esc(mrefBox(m))}</small></div>` : `<div class="item sm" style="background:${f.c}"><small>REF.</small><b>${esc(mrefBox(m))}</b></div>`;
 }
 function metaLine(m) { return [m.caseNo ? (m.type ? m.type + ' ' : '') + m.caseNo : m.type, m.crimeNo ? 'FIR ' + m.crimeNo + (m.ps ? ', PS ' + m.ps : '') : '', m.side ? 'for ' + m.side : ''].filter(Boolean).join(' · '); }
 function caseLine(m) { return (m.caseNo ? (m.type ? m.type + ' ' : '') + m.caseNo : m.type) || mref(m); }

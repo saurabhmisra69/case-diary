@@ -152,7 +152,7 @@ function viewMatter(m) {
   const due = feeDue(m);
   return `<header class="phead" style="background:${f.c}">
     <div class="top-row"><button class="backbtn" data-act="back" aria-label="Back">${I.back}</button><button id="syncbtn" class="sync" data-act="sync" style="background:rgba(255,255,255,.18)"></button></div>
-    <div><small style="font-weight:800;opacity:.85;font-family:var(--mono);letter-spacing:.02em">${esc(mref(m))}</small><h1 style="margin-top:4px">${esc(m.title || m.clients)}</h1>
+    <div><div class="ref-box"><small>MATTER REF.</small><b>${esc(mref(m))}</b></div><h1 style="margin-top:8px">${esc(m.title || m.clients)}</h1>
     <p class="m-meta" style="color:rgba(255,255,255,.85);margin:6px 0 0">${esc(metaLine(m))}</p></div>
     <div class="next-strip">${m.nextDate ? `<span>Next date</span><b>${DOWL[parseIso(m.nextDate).getDay()].slice(0, 3)}, ${dmy(m.nextDate)}</b>${m.purpose ? `<span>for ${esc(m.purpose)}</span>` : ''}` : `<b>${isStayed(m) ? 'STAYED by High Court' : isUnlisted(m) ? 'UNLISTED – find the date' : m.status === 'Pending' ? 'No next date' : esc(m.status)}</b>`}${isStayed(m) ? `<button class="ns-fix" data-act="stayset" data-id="${m.id}">Stay details</button>` : isOpen(m) && m.forum !== 'Advisory' ? `<button class="ns-fix" data-act="fixdate" data-id="${m.id}">${m.nextDate ? 'Correct date' : 'Enter date'}</button>` : ''}</div>
   </header>

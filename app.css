@@ -568,3 +568,8 @@ html.welcoming,html.welcoming body{overflow:hidden}
 .fx-conns{display:flex;flex-direction:column;gap:3px}
 .fx-conn{display:block}.fx-conn small{font-weight:600;color:var(--muted)}
 .cn-lead{font-size:10.5px;letter-spacing:.05em;background:var(--hc,#1B2A4A);color:#fff;border-radius:4px;padding:1px 5px;vertical-align:1px}
+/* matter reference: a clear box at the top of every matter page, and under the item no. on list cards */
+.ref-box{display:inline-flex;flex-direction:column;background:#fff;color:var(--ink,#1B2A4A);border-radius:6px;padding:6px 12px;box-shadow:0 1px 3px rgba(0,0,0,.18)}
+.ref-box small{font-size:10px;font-weight:800;letter-spacing:.08em;opacity:.7}
+.ref-box b{font-family:var(--mono);font-size:15px;font-weight:700;letter-spacing:.02em;white-space:nowrap}
+.item small.item-ref{margin-top:2px;font-size:9px;letter-spacing:0;font-family:var(--mono);opacity:.9;white-space:nowrap}
