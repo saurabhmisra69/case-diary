@@ -3,7 +3,7 @@
 'use strict';
 (function () {
   // Version shown on the cover and on More: read live from sw.js (its CACHE name, e.g. case-diary-v1.114.0) so it always matches what is running.
-  const VERSION = '1.114.4', UPDATED = '05.12.2026';
+  const VERSION = '1.115.0', UPDATED = '06.12.2026';
   window.SM_VERSION = VERSION; window.SM_UPDATED = UPDATED;
   if (window.fetch) fetch('sw.js', { cache: 'no-cache' }).then(r => r.ok ? r.text() : '').then(t => {
     const m = /case-diary-v([\d.]+)/.exec(t || ''); if (!m) return;
@@ -15,7 +15,7 @@
   if (navigator.webdriver && !/[?&]welcome\b/.test(q)) return;   // automated checks only
   // Release count: one release per published update. RELEASES is the count at this update; when online the
   // app reads the live count from GitHub, so the cover page stays current without a manual edit.
-  const RELEASES = 210;
+  const RELEASES = 211;
   let rel = RELEASES;
   // Modules and lines are counted afresh from the app's own files every time it opens, so the cover keeps up with every update.
   // FEATURES is the list read out below; it is updated with each new feature (see CLAUDE.md in the repository).
@@ -42,7 +42,7 @@
       <p class="wc-court"><span>High Court of Judicature at Allahabad</span><i class="wc-sep"> · </i><span>Lucknow Bench</span></p>
       <p class="wc-by">by <b>Harsh Mishra</b> <span>(Senior Software Engineer)</span></p>
       <p class="wc-ver">Version <b id="wc-ver">${window.SM_VERSION}</b> · updated <span id="wc-upd">${UPDATED}</span></p>
-      <p class="wc-about">SM Chambers is <em><span id="wc-mod">${mod}</span> program modules</em>, about <em><span id="wc-lines">${fmt(lines)}</span> dense lines</em> (roughly <span id="wc-ord">${ord(lines)}</span> lines of ordinary code), refined over <em><span id="wc-rel">${rel}</span> releases</em>. It covers matters and stages with the matter reference shown in a box on every matter, voice entry in English and Hindi, phone calls with clients and planned call-backs, stays of trial court matters by the High Court or by the Sessions / District Court (in a revision or appeal), connected cases in the High Court, pending matters counted court by court, decided matters with date of decision and further action, full case details of every matter to download or print, tomorrow's board court by court with lists for juniors on WhatsApp, High Court and district court holidays on the calendar, client engagement forms with Standard and Strategic plans, fees and date fees (with date fees kept by juniors), bills and receipts with TDS, fee-plan and consultation posters, Word documents in English and Hindi, OneDrive and Outlook integration, Supreme Today, Bare Acts, juniors, conflict checks, backups and an app lock.</p>
+      <p class="wc-about">SM Chambers is <em><span id="wc-mod">${mod}</span> program modules</em>, about <em><span id="wc-lines">${fmt(lines)}</span> dense lines</em> (roughly <span id="wc-ord">${ord(lines)}</span> lines of ordinary code), refined over <em><span id="wc-rel">${rel}</span> releases</em>. It covers matters and stages with the matter reference shown in a box on every matter, voice entry in English and Hindi, phone calls with clients and planned call-backs, stays of trial court matters by the High Court or by the Sessions / District Court (in a revision or appeal), connected cases in the High Court, pending matters counted court by court, decided matters with date of decision and further action, full case details of every matter to download or print, tomorrow's board court by court (on the Today page all day) with lists for juniors on WhatsApp, each junior's full list of his allotted pending matters sent to him on WhatsApp, High Court and district court holidays on the calendar, client engagement forms with Standard and Strategic plans, fees and date fees (with date fees kept by juniors), bills and receipts with TDS, fee-plan and consultation posters, Word documents in English and Hindi, OneDrive and Outlook integration, Supreme Today, Bare Acts, juniors, conflict checks, backups and an app lock.</p>
       <p class="wc-tap"><span class="wc-pc">Click anywhere to enter</span><span class="wc-ph">Tap anywhere to enter</span></p>
     </div>
   </div>`;

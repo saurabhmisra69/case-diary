@@ -1,9 +1,10 @@
 /* SM Chambers — Tomorrow's board.
-   From 5 pm the Today page shows the next court day's board (Saturday → Monday; Sundays are skipped):
+   All day the Today page shows the next court day's board (Saturday → Monday; Sundays are skipped):
    tomorrow's matters court by court (High Court first, then trial courts, tribunals and commissions), in serial no.
    order, with who appears — taken from "Allotted to", changeable for that day only with one tap; his own matters in bold.
    Stayed and unlisted matters are left out.
    • Send to each junior on WhatsApp — only that junior's own matters (he presses send).
+   • Send each junior all his pending matters (any date) on WhatsApp — court-wise, with next dates.
    • Print — one legal-size page with the letterhead and a blank "Outcome / next date" column for use in court. */
 'use strict';
 
@@ -27,13 +28,12 @@ function bdGroups(ms) {
 const bdParties = m => { const p = typeof partiesOf === 'function' ? partiesOf(m) : { a: m.title, b: '' }; const s = x => typeof partyShort === 'function' ? partyShort(x) : String(x || '').split('\n')[0]; return p.b ? s(p.a) + ' v. ' + s(p.b) : s(p.a) || m.title || m.clients || ''; };
 const bdDayLabel = day => DOWL[parseIso(day).getDay()] + ', ' + dmy(day);
 
-/* the banner on Today, from 5 pm */
+/* the banner on Today — shown all day (from 06.12.2026; earlier only from 5 pm) */
 function boardBanner() {
-  if (new Date().getHours() < BD_FROM_HOUR) return '';
   const day = bdDay(), ms = bdMatters(day), mine = ms.filter(m => bdWho(m, day) === 'self').length;
   return `<button class="card bd-banner" data-act="board"><span class="bd-k">${parseIso(day).getDay() === 1 && new Date().getDay() === 6 ? "Monday's board" : "Tomorrow's board"}</span>
     <b>${esc(bdDayLabel(day))}</b><span class="bd-n">${ms.length ? ms.length + ' matter' + (ms.length > 1 ? 's' : '') + ' · ' + bdGroups(ms).length + ' court' + (bdGroups(ms).length > 1 ? 's' : '') + (mine ? ' · ' + mine + ' yours' : '') : 'No matters listed'}</span>
-    <span class="bd-go">Court-wise list · send to juniors · print ›</span></button>`;
+    <span class="bd-go">Court-wise list · send to juniors · all their matters · print ›</span></button>`;
 }
 
 function sheetBoard() {
@@ -47,18 +47,50 @@ function sheetBoard() {
       ${list.map(m => { const w = bdWho(m, day); return `<div class="bd-row${w === 'self' ? ' mine' : ''}"><span class="bd-sn">${esc(m.item || '–')}</span>
         <div class="bd-main" data-act="open" data-id="${m.id}"><b>${esc(caseLine(m))}</b><span>${esc(bdParties(m))}</span><small>${esc(m.purpose || '')}</small></div>
         <select class="in bd-who" data-bdw="${m.id}" aria-label="Appearing">${opts(w)}</select></div>`; }).join('')}</div>`).join('') || '<p class="hint">No matters are listed for this day. Stayed and unlisted matters are not shown.</p>'}
-    <p class="hint" style="margin-top:10px">“Appearing” comes from Allotted to; changing it here is for ${esc(dmy(day))} only. Your own matters are in bold.</p>`);
+    <p class="hint" style="margin-top:10px">“Appearing” comes from Allotted to; changing it here is for ${esc(dmy(day))} only. Your own matters are in bold.</p>
+    ${bdAllSection(J)}`);
   const root = $('#sheet-root');
   root.onchange = e => { const id = e.target.dataset.bdw; if (!id) return; const m = find(id); if (!m) return; const v = e.target.value;
     change(() => { m.boardWho = v === (m.allot || 'self') ? null : { date: day, who: v }; touch(m); }); sheetBoard(); };
   root.onclick = e => {
     const b = e.target.closest('[data-bd]'); if (!b) return;
     if (b.dataset.bd === 'print') return bdPrint(day);
+    if (b.dataset.bd === 'all') { const j = J.find(x => x.id === b.dataset.j); if (!j) return; const list = bdAllOf(j);
+      window.open('https://wa.me/' + phoneDigits(jWa(j)) + '?text=' + encodeURIComponent(bdAllText(j, list)), '_blank');
+      change(() => { list.forEach(m => logChange(m, 'List of all pending matters sent to ' + jShort(j))); }); return; }
     if (b.dataset.bd === 'send') { const j = J.find(x => x.id === b.dataset.j); if (!j) return; const mine = ms.filter(m => bdWho(m, day) === j.id);
       const txt = `*Matters for ${bdDayLabel(day)}*\n${jShort(j)} – ${mine.length} matter${mine.length > 1 ? 's' : ''}\n` + bdGroups(mine).map(([court, list]) => `\n*${court}*\n` + list.map(m => `${m.item ? m.item + '. ' : '• '}${caseLine(m)} – ${bdParties(m)}${m.purpose ? ' – ' + m.purpose : ''}`).join('\n')).join('\n') + '\n\nPlease send the next date and what happened in each matter after court.\n– Saurabh Misra';
       window.open('https://wa.me/' + phoneDigits(jWa(j)) + '?text=' + encodeURIComponent(txt), '_blank');
       change(() => { (mine[0] && logChange(mine[0], 'Board for ' + dmy(day) + ' sent to ' + jShort(j))); }); }
   };
+}
+
+/* ---------- all pending matters allotted to one junior, whatever their date ---------- */
+function bdAllOf(j) {
+  return live().filter(m => isOpen(m) && m.forum !== 'Advisory' && m.allot === j.id)
+    .sort((a, b) => ((a.forum === 'HC' ? 0 : 1) - (b.forum === 'HC' ? 0 : 1)) || String(typeof courtFull === 'function' ? courtFull(a) : a.court || '').localeCompare(String(typeof courtFull === 'function' ? courtFull(b) : b.court || ''), 'en', { numeric: true }) || String(a.nextDate || '9999').localeCompare(String(b.nextDate || '9999')));
+}
+function bdAllDate(m) {
+  if (typeof isStayed === 'function' && isStayed(m)) return 'STAYED';
+  if (m.status === 'Reserved') return 'Judgment reserved';
+  if (m.status === 'Not filed' || m.status === 'Filed – under objection') return m.status;
+  if (!m.nextDate) return (typeof isUnlisted === 'function' && isUnlisted(m)) ? 'Unlisted – please find the date' : 'Next date not known – please find out';
+  if (m.nextDate < todayIso()) return 'Date ' + dmy(m.nextDate) + ' passed – please send the next date';
+  return 'Next date ' + DOWL[parseIso(m.nextDate).getDay()].slice(0, 3) + ' ' + dmy(m.nextDate) + (m.purpose ? ' – ' + m.purpose : '');
+}
+function bdAllText(j, list) {
+  const map = new Map();
+  list.forEach(m => { const k = (typeof courtFull === 'function' ? courtFull(m) : m.court) || forumOf(m).label; if (!map.has(k)) map.set(k, []); map.get(k).push(m); });
+  return `*Matters allotted to you – ${jShort(j)}*\nAs on ${dmy(todayIso())} · ${list.length} pending matter${list.length === 1 ? '' : 's'}\n` +
+    [...map.entries()].map(([court, ms]) => `\n*${court}*\n` + ms.map(m => `• ${caseLine(m)} – ${bdParties(m)}\n   ${bdAllDate(m)}`).join('\n')).join('\n') +
+    '\n\nPlease check each matter and send me any date that is missing or has changed.\n– Saurabh Misra';
+}
+function bdAllSection(J) {
+  const rows = J.map(j => ({ j, n: bdAllOf(j).length })).filter(x => x.n);
+  if (!rows.length) return '';
+  return `<div class="grp" style="gap:8px;margin-top:14px;padding-top:12px;border-top:1px dashed var(--line)"><span class="lbl">All pending matters of a junior</span>
+    ${rows.map(x => `<button class="act wa" data-bd="all" data-j="${x.j.id}" style="min-height:46px" ${phoneDigits(jWa(x.j)) ? '' : 'disabled title="Add the junior\'s mobile under Juniors & tasks"'}>${I.wa}Send ${esc(jShort(x.j))} all his matters (${x.n})</button>`).join('')}
+    <p class="hint" style="margin:0">Every pending matter allotted to him, court-wise, with its next date (or stayed / unlisted / date passed). Only his own matters go to him.</p></div>`;
 }
 
 function bdPrint(day) {
