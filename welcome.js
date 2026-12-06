@@ -3,7 +3,7 @@
 'use strict';
 (function () {
   // Version shown on the cover and on More: read live from sw.js (its CACHE name, e.g. case-diary-v1.114.0) so it always matches what is running.
-  const VERSION = '1.115.0', UPDATED = '06.12.2026';
+  const VERSION = '1.115.1', UPDATED = '06.12.2026';
   window.SM_VERSION = VERSION; window.SM_UPDATED = UPDATED;
   if (window.fetch) fetch('sw.js', { cache: 'no-cache' }).then(r => r.ok ? r.text() : '').then(t => {
     const m = /case-diary-v([\d.]+)/.exec(t || ''); if (!m) return;
@@ -15,7 +15,7 @@
   if (navigator.webdriver && !/[?&]welcome\b/.test(q)) return;   // automated checks only
   // Release count: one release per published update. RELEASES is the count at this update; when online the
   // app reads the live count from GitHub, so the cover page stays current without a manual edit.
-  const RELEASES = 211;
+  const RELEASES = 212;
   let rel = RELEASES;
   // Modules and lines are counted afresh from the app's own files every time it opens, so the cover keeps up with every update.
   // FEATURES is the list read out below; it is updated with each new feature (see CLAUDE.md in the repository).
