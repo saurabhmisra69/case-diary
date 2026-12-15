@@ -588,3 +588,8 @@ html.welcoming,html.welcoming body{overflow:hidden}
 .pd-mrow{display:block!important;width:100%;text-align:left;padding:10px 4px;border:0;border-bottom:1px solid var(--line);background:none;cursor:pointer;color:var(--ink)}
 .pd-mrow>span{display:block;font-weight:700;font-size:14.5px;line-height:1.35}
 .pd-mrow small{display:block;font-weight:500;font-size:12.5px;color:var(--muted);margin-top:2px}
+/* court registers */
+.rg-years{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:6px}
+.rg-years div{background:var(--chip);border-radius:6px;padding:7px 9px;display:flex;flex-direction:column;font-size:12px;border-left:4px solid var(--wa)}
+.rg-years div.low{border-left-color:var(--saffron,#C77D12)}.rg-years div.fut{opacity:.55;border-left-color:var(--line)}
+.rg-years b{font-size:14px}
