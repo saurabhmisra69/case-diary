@@ -31,7 +31,7 @@ function rgYears() {
 const rgGroupOf = m => m.forum === 'HC' ? 0 : ['Tribunal', 'Consumer'].includes(m.forum) ? 2 : 1;
 const RG_GROUPS = ['High Court, Lucknow Bench', 'District courts, Lucknow', 'Tribunals & commissions'];
 const rgCourt = m => { const f = m.forum === 'HC' ? 'High Court, Lucknow Bench' : (forumOf(m).label === 'District courts' ? 'District Court' : forumOf(m).label) + (m.district ? ', ' + m.district : ''); const c = typeof courtFull === 'function' ? courtFull(m) : m.court; return c && c !== f ? f + '\n' + c : f; };
-const rgCase = m => [mref(m), [m.type, m.caseNo].filter(Boolean).join(' No. ') || RG_TE, m.title || ''].filter(Boolean).join('\n');
+const rgCase = (m, noCode) => [noCode && typeof mrefBase === 'function' ? mrefBase(m) : mref(m), [m.type, m.caseNo].filter(Boolean).join(' No. ') || RG_TE, m.title || ''].filter(Boolean).join('\n');
 function rgParties(m) {
   const P = typeof partiesOf === 'function' ? partiesOf(m) : { a: m.title, b: '' };
   const num = t => { const E = rgEntries(t); return E.length ? E.map((e, i) => (E.length > 1 ? (i + 1) + '. ' : '') + e.name + (e.via && rgKind(e.name) !== 'official' ? ' (through ' + e.via + ')' : '') + (e.more ? ' ' + e.more.trim() : '')) : String(t || '').split('\n').filter(Boolean); };
@@ -168,10 +168,12 @@ const rgRole = m => {
   if (rgNames(r).every(n => rgIsName(n) && !RG_ROLEW.test(n))) { const sd = rgOurSide(m).s; r = sd === 'b' ? 'Opposite party side' : sd === 'a' ? 'Petitioner / applicant side' : ''; if (!r) return ''; }
   return 'as ' + r;
 };
-function rgAppearing(m) {
+/* self: the client whose file this is — his code is in the heading, so it is not repeated (his instruction 16.12.2026) */
+function rgAppearing(m, self) {
   const ns = rgPeople(m), role = rgRole(m);
   if (!ns.length) return [m.clients || RG_TE, role].filter(Boolean).join('\n');
-  return ns.map((n, i) => (ns.length > 1 ? (i + 1) + '. ' : '') + n + ' (' + (rgCodeOf(n) || (ns.length === 1 && m.clientCode) || RG_TE) + ')').concat(role ? [role] : []).join('\n');
+  if (self && ns.length === 1 && rgSame(ns[0], self)) return role || ns[0];
+  return ns.map((n, i) => (ns.length > 1 ? (i + 1) + '. ' : '') + n + (self && rgSame(n, self) ? '' : ' (' + (rgCodeOf(n) || (ns.length === 1 && m.clientCode) || RG_TE) + ')')).concat(role ? [role] : []).join('\n');
 }
 const rgHearDates = m => [...new Set((m.hearings || []).filter(h => h && h.date && !/^(Filed|Converted to case)$/.test(h.happened || '')).map(h => h.date))].sort();
 const rgProofs = m => (m.proofs || []).filter(p => !p.deleted);
@@ -206,7 +208,7 @@ function rgClient(k) {
   const related = common.flatMap(m => rgPeople(m)).filter(n => !rgSame(n, p.name)).reduce((acc, n) => { if (!acc.some(x => rgSame(x, n) || (rgCodeOf(x) && rgCodeOf(x) === rgCodeOf(n)))) acc.push(n); return acc; }, []).map(n => n + ' (' + (rgCodeOf(n) || 'no code') + ')');
   const fee = m => { const ag = num(m.feeAgreed) + (typeof dateFeeTotal === 'function' ? dateFeeTotal(m) : 0), rc = num(m.feeReceived); return ag || rc ? rupees(ag) + ' / ' + rupees(rc) + ' / ' + rupees(typeof feeDue === 'function' ? feeDue(m) : Math.max(0, ag - rc)) : RG_TE; };
   const stage = m => !isOpen(m) ? rgStatus(m) : [m.purpose, (typeof isStayed === 'function' && isStayed(m)) ? 'stayed by High Court' : '', (m.hearings || []).slice(-1)[0]?.happened].filter(Boolean)[0] || (STAGES.find(s => s[0] === stageOf(m)) || [, m.status])[1] || RG_TE;
-  const row = m => [rgCourt(m), rgCase(m), rgParties(m), rgAppearing(m), stage(m), 'Last: ' + (m.lastDate || rgHearDates(m).slice(-1)[0] ? dmy(m.lastDate || rgHearDates(m).slice(-1)[0]) : RG_TE), isOpen(m) ? 'Next: ' + (m.nextDate ? dmy(m.nextDate) + (m.purpose ? ' – ' + m.purpose : '') : (typeof isStayed === 'function' && isStayed(m)) ? 'Stayed' : (typeof isUnlisted === 'function' && isUnlisted(m)) ? 'Unlisted' : RG_TE) : '—', fee(m)];
+  const row = m => [rgCourt(m), rgCase(m, true), rgParties(m), rgAppearing(m, p.name), stage(m), 'Last: ' + (m.lastDate || rgHearDates(m).slice(-1)[0] ? dmy(m.lastDate || rgHearDates(m).slice(-1)[0]) : RG_TE), isOpen(m) ? 'Next: ' + (m.nextDate ? dmy(m.nextDate) + (m.purpose ? ' – ' + m.purpose : '') : (typeof isStayed === 'function' && isStayed(m)) ? 'Stayed' : (typeof isUnlisted === 'function' && isUnlisted(m)) ? 'Unlisted' : RG_TE) : '—', fee(m)];
   return { gr: { name: p.name, key: p.key }, code: rgCodeOf(p.name), own: own.map(row), common: common.map(row), related, nOwn: own.length, nCommon: common.length };
 }
 
@@ -225,12 +227,12 @@ function rgHtmlA(years) {
 function rgHtmlB(C, office) {
   const head = office ? RG_HEAD_B : RG_HEAD_B.slice(0, -1), cut = r => office ? r : r.slice(0, -1);
   const tbl = rows => `<table class="rg"><thead><tr>${head.map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows.length ? rows.map((r, i) => `<tr><td>${i + 1}</td>${cut(r).map(x => `<td>${rgH(x)}</td>`).join('')}</tr>`).join('') : `<tr><td colspan="${head.length}" class="rg-none">None.</td></tr>`}</tbody></table>`;
-  const who = `<p class="rg-sub">Client: ${esc(C.gr.name)} (${esc(C.code || '—')})${C.related.length ? '   Other clients in common matters: ' + esc(C.related.join('; ')) : ''}</p>`;
+  const who = C.related.length ? `<p class="rg-sub">Other clients in common matters: ${esc(C.related.join('; '))}</p>` : '';
   const copy = office ? '(office copy)' : '(client copy)';
   return `<h2 class="rg-t">B-1. CLIENT FILE: ${esc(C.gr.name.toUpperCase())} (Client Code: ${esc(C.code || '—')}) ${copy}</h2>${who}${tbl(C.own)}
     ${office ? '<p class="rg-note">The client copy omits the fees column and internal notes.</p>' : ''}
     <h2 class="rg-t">B-2. COMMON MATTERS OF ${esc(C.gr.name.toUpperCase())} WITH OTHER CLIENTS (Client Code: ${esc(C.code || '—')}) ${copy}</h2>${who}${tbl(C.common)}
-    <p class="rg-note">B-1: matters where ${esc(C.gr.name)} is the only client. B-2: matters where ${esc(C.gr.name)} is one of several clients; each client is shown with his client code. A firm is shown under its proprietor / partner.</p>`;
+    <p class="rg-note">B-1: matters where ${esc(C.gr.name)} is the only client. B-2: matters where ${esc(C.gr.name)} is one of several clients; the other clients are shown with their client codes. A firm is shown under its proprietor / partner.</p>`;
 }
 const RG_CSS = `.rg-lh{text-align:center;margin-bottom:6pt}.rg-lh b{font-size:15pt;letter-spacing:.5pt}.rg-lh div{font-size:9.5pt}
   .rg-t{font-size:11.5pt;margin:12pt 0 4pt}.rg-sub{font-size:9.5pt;margin:0 0 4pt}.rg-note{font-size:8.5pt;font-style:italic;margin:4pt 0 8pt}
