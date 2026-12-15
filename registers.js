@@ -117,11 +117,15 @@ function rgPeople(m) {
   _rgPpl.set(m, { sig, at: S.data, v: out });
   return out;
 }
+/* his instruction 16.12.2026: client files and client codes cover only present pending matters and matters decided /
+   closed from 01.01.2025 — old matters are left out */
+const RG_FROM = '2025-01-01';
+const rgCurrent = m => isOpen(m) || [m.decidedOn, m.closedOn, m.lastDate, ...rgHearDates(m)].some(d => d && d >= RG_FROM);
 /* every client of the chambers, person by person, with his matters */
 function rgPersons() {
   const P = [];
   for (const m of live()) {
-    if (m.forum === 'Advisory') continue;
+    if (m.forum === 'Advisory' || !rgCurrent(m)) continue;
     rgPeople(m).forEach((n, i) => {
       let p = P.find(x => rgSame(x.name, n)); if (!p) P.push(p = { name: n, ms: [] });
       if (i === 0 && rgNames(m).length === 1 && rgSame(m.clients, n) && !p.fromField) { p.name = clientName(m.clients) || n; p.fromField = true; }
@@ -147,7 +151,7 @@ function rgEnsureCodes() {
   const skip = S.data.meta?.codeSkip || {};
   const need = rgPersons().filter(p => !rgCodeOf(p.name) && !skip[p.key] && rgKind(p.name) !== 'official' && rgKind(p.name) !== 'firm');   // a firm waits for its proprietor's name
   // a matter without a code takes its lead client's code
-  const bare = live().filter(m => !m.clientCode && !(m.letters || []).length && m.forum !== 'Advisory' && rgPeople(m)[0] && rgCodeOf(rgPeople(m)[0]));
+  const bare = live().filter(m => !m.clientCode && !(m.letters || []).length && m.forum !== 'Advisory' && rgCurrent(m) && rgPeople(m)[0] && rgCodeOf(rgPeople(m)[0]));
   if (bare.length) change(() => bare.forEach(m => { const c = rgCodeOf(rgPeople(m)[0]); m.clientCode = c; logChange(m, 'Client code ' + c + ' (' + rgPeople(m)[0] + ')'); touch(m); }));
   if (!need.length) return 0;
   change(d => {
@@ -289,8 +293,8 @@ function sheetRegisters() {
       <div class="field"><label for="rg_y">Which year</label><select class="in" id="rg_y"><option value="0">All years (${dmy(c.from)} – ${dmy(c.to)})</option>${ys.map(Y => `<option value="${Y.y.n}">Year ${Y.y.n}: ${dmy(Y.y.from)} – ${dmy(Y.y.to)}</option>`).join('')}</select></div>
       <div class="two"><button class="act primary" data-rg="adl" style="min-height:46px">⤓ Word</button><button class="act blue" data-rg="apr" style="min-height:46px">🖨 Print / PDF</button></div>
       <button type="button" class="linkbtn" data-rg="cop">Certificate of Practice details</button></div>
-    <div class="grp" style="gap:8px;margin-top:14px"><span class="lbl">B. Client file (B-1 sole client, B-2 with other clients)</span>
-      ${(() => { const n = live().filter(m => m.forum !== 'Advisory' && !(m.pet || m.opp)).length; return `<p class="hint" style="margin:0">Co-clients are found from the party names in each matter.${n ? ` <b>${n} matter${n > 1 ? 's have' : ' has'} no party names</b> — read them from the case files:` : ''}</p>`; })()}
+    <div class="grp" style="gap:8px;margin-top:14px"><span class="lbl">B. Client file (B-1 sole client, B-2 with other clients) — pending matters and those decided from 2025</span>
+      ${(() => { const n = live().filter(m => m.forum !== 'Advisory' && rgCurrent(m) && !(m.pet || m.opp)).length; return `<p class="hint" style="margin:0">Co-clients are found from the party names in each matter.${n ? ` <b>${n} matter${n > 1 ? 's have' : ' has'} no party names</b> — read them from the case files:` : ''}</p>`; })()}
       ${typeof sheetReadFolders === 'function' ? `<button class="act" data-rg="read" style="min-height:44px">📂 Read case folders for party names</button>` : ''}
       <label class="search">${I.search}<input type="search" id="rg_q" placeholder="Search client"></label><div id="rg_l" class="pd-list"></div></div>`);
   const gs = rgPersons();
