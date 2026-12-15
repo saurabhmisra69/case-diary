@@ -3,7 +3,7 @@
    Code only in this repository; all case data lives in the user's own OneDrive. */
 'use strict';
 
-const APP_VERSION = '1.119.0';   // fallback only: the version shown is read live from sw.js (see welcome.js)
+const APP_VERSION = '1.120.0';   // fallback only: the version shown is read live from sw.js (see welcome.js)
 const CLIENT_ID = 'df289e5d-2a3c-4280-b4be-b440bfe8ea8b';
 const SCOPES = ['User.Read', 'Files.ReadWrite', 'Calendars.ReadWrite'];
 const DIARY_DIR = 'Case Diary';
@@ -668,6 +668,7 @@ function sheetEdit(m, pre) {
     ${fld('title', 'Parties (title)', m.title, 'text', 'placeholder="e.g. Ritz Restaurant v. Ram Dular Pathak"')}
     <div class="field"><label for="f_pet">Petitioners / applicants <small>(one per line, with parentage)</small></label><textarea class="in" id="f_pet" name="pet" rows="2" placeholder="e.g. Ajay Kumar Baghel S/o Shri …, aged about 45 years, R/o …">${esc(m.pet || '')}</textarea></div>
     <div class="field"><label for="f_opp">Respondents / opposite side <small>(one per line)</small></label><textarea class="in" id="f_opp" name="opp" rows="2" placeholder="e.g. State of U.P. through Principal Secretary, Home">${esc(m.opp || '')}</textarea></div>
+    ${typeof vkMount === 'function' && m.forum !== 'Advisory' ? '<div id="vk_box" class="vk-box"></div>' : ''}
     <div class="two" style="grid-template-columns:2fr 1fr">${fld('court', "Hon'ble Court", m.court, 'text', 'list="courts" placeholder="e.g. High Court, Lucknow Bench"')}${fld('courtNo', 'Court no.', m.courtNo, 'text', 'placeholder="e.g. 12"')}</div>
     <datalist id="courts">${[...new Set(live().map(x => x.court).filter(Boolean))].map(c => `<option value="${esc(c)}">`).join('')}</datalist>
     <div class="two"><div class="field"><label for="f_type">Type</label><select class="in" id="f_type" name="type"><option value=""></option>${opt(TYPES, m.type)}</select></div>${fld('caseNo', 'Case no.', m.caseNo, 'text', 'placeholder="e.g. 8027/2026"')}</div>
@@ -726,6 +727,7 @@ function sheetEdit(m, pre) {
       const follow = () => { const y = typeof yearOfCaseNo === 'function' ? yearOfCaseNo(cEl.value) : 0; if (y && !yTouched) { yEl.value = y; yEl.style.background = 'var(--dc-soft)'; } };
       cEl.addEventListener('input', follow); if (!+m.year || isNew) follow(); } }
   ccDraw(); fillClient(); $('#f_clients').addEventListener('input', () => { ccDraw(); fillClient(); });
+  if ($('#vk_box')) { const vb = vkMount($('#vk_box'), m, () => ({ pet: $('#f_pet').value, opp: $('#f_opp').value, clients: $('#f_clients').value })); ['f_pet', 'f_opp'].forEach(id => $('#' + id).addEventListener('input', () => vb._vkDraw())); }
   for (const k of ['phone', 'whatsapp', 'email', 'altName', 'altPhone']) $('#f_' + k)?.addEventListener('input', e => { delete auto[k]; e.target.style.background = ''; }); $('#f_cc').addEventListener('change', e => { e.target.dataset.touched = '1'; });
   $('#mform').onsubmit = async e => {
     e.preventDefault();
@@ -736,11 +738,15 @@ function sheetEdit(m, pre) {
     if (fd.status && !isOpen({ forum: fd.forum, status: fd.status })) { if ('nextDate' in fd) fd.nextDate = ''; if ('purpose' in fd) fd.purpose = ''; if ('item' in fd) fd.item = ''; fd.unlisted = false; }
     for (const k in fd) fd[k] = String(fd[k]).trim();
     for (const k of ['pet', 'opp']) if (fd[k]) fd[k] = fd[k].split('\n').map(x => x.trim()).filter(Boolean).join('\n');
+    // vakalatnama ticks; "Deal with / bill" fills the Client field (his design, 16.12.2026)
+    const vkR = typeof vkCollect === 'function' ? vkCollect($('#vk_box')) : null;
+    if (vkR && vkR.bill) { const bn = rgNames(vkR.bill), cn = rgNames(fd.clients); if (!(bn.length === cn.length && bn.every(b => cn.some(c => rgSame(b, c))))) fd.clients = vkR.bill; }
     fd.year = parseInt(fd.year, 10) || y;
     if (!fd.title) fd.title = fd.clients;
     if (fd.cnr) fd.cnr = fd.cnr.toUpperCase().replace(/\s+/g, '');
     delete fd.clientCode;   // set in Client codes
-    const ccPick = fd.ccpick || ''; delete fd.ccpick;
+    let ccPick = fd.ccpick || ''; delete fd.ccpick;
+    if (vkR && vkR.bill && fd.clients === vkR.bill && !rgSame(fd.clients, (isNew ? '' : find(m.id).clients) || '') && !ccLetters) ccPick = codeOfClient(fd.clients, m && m.id) || '';   // the client changed by the tick: his own code (a new one is given below)
     const newJunior = fd.allot === '__new'; const allot = newJunior ? 'self' : (fd.allot || 'self'); delete fd.allot;   // Self or a junior; logged by name
     const aka = (fd.aka || '').split(/[,;]/).map(x => x.trim()).filter(Boolean); delete fd.aka;   // kept per client, not per matter
     const akaHad = typeof aliasesOf === 'function' ? aliasesOf(fd.clients) : [];
@@ -754,8 +760,9 @@ function sheetEdit(m, pre) {
       if (ccPick && ccPick !== '@new') rec.clientCode = ccPick;   // an existing client keeps his code
       if (allot !== 'self') rec.allot = allot;
       if (rec.nextDate) rec.calPending = true;
-      change(d => { d.matters.push(rec); if (akaChanged) setAliases(d, rec.clients, aka); });
+      change(d => { d.matters.push(rec); if (akaChanged) setAliases(d, rec.clients, aka); if (typeof vkApply === 'function') vkApply(rec, vkR); });
       if (asConsult) change(() => logChange(rec, 'Stage: Consultation (client came ' + dmy(todayIso()) + ')'));
+      if (!asConsult && (rec.vak || []).length && typeof rgEnsureCodes === 'function') rgEnsureCodes();
       closeSheet(); toast((asConsult ? 'Consultation opened: ' : 'Matter ') + mref(rec) + (asConsult ? '' : ' added'));
       if (asConsult && typeof openMatter === 'function') openMatter(rec.id);
       if (newJunior && typeof sheetNewJunior === 'function') setTimeout(() => sheetNewJunior(find(rec.id)), 300);
@@ -774,9 +781,11 @@ function sheetEdit(m, pre) {
         if (allot !== (old.allot || 'self')) { logChange(old, 'Allotted to: ' + allotName(old) + ' → ' + (allot === 'self' ? 'Self' : jName(allot))); old.allot = allot === 'self' ? '' : allot; }
         if (!ccLetters && ccPick !== '@new' && ccPick !== (old.clientCode || '')) { logChange(old, 'Client code: ' + (old.clientCode || '—') + ' → ' + (ccPick || '—')); old.clientCode = ccPick; }
         if (!ccLetters && ccPick === '@new' && old.clientCode && !sameClientCode(old.clientCode, old.clients)) { logChange(old, 'Client code: ' + old.clientCode + ' → — (new code to be given)'); old.clientCode = ''; }
+        if (typeof vkApply === 'function') vkApply(old, vkR);
         touch(old);
         if (akaChanged) setAliases(S.data, old.clients, aka);
       });
+      if (typeof rgEnsureCodes === 'function') rgEnsureCodes();
       closeSheet(); toast('Saved'); if (typeof afterEdit === 'function') afterEdit(old, before);
       if (newJunior && typeof sheetNewJunior === 'function') setTimeout(() => sheetNewJunior(find(old.id)), 300);
       if (!ccLetters && ccPick === '@new' && clientKey(old.clients) && typeof askCode === 'function') setTimeout(() => askCode(find(old.id)), 300);

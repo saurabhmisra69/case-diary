@@ -93,15 +93,21 @@ function rgOurSide(m) {
 }
 function rgFirmOwner(firm) {   // the proprietor / partner of a firm, from any matter that names him
   const k = baseKey(String(firm).replace(/\bm\/s\b|\bmessrs\b/i, ''));
+  const fo = (S.data?.meta || {}).firmOwner || {}; if (fo[k]) return fo[k];
+  for (const m of live()) for (const v of m.vak || []) if (v.via && baseKey(v.name.replace(/\bm\/s\b|\bmessrs\b/i, '')) === k) return v.via;
   for (const m of live()) { const P = typeof partiesOf === 'function' ? partiesOf(m) : { a: '', b: '' };
     for (const e of rgEntries(P.a + '\n' + P.b + '\n' + (m.clients || ''))) if (e.via && rgKind(e.name) === 'firm' && baseKey(e.name.replace(/\bm\/s\b|\bmessrs\b/i, '')) === k) return e.via; }
   return '';
 }
 const _rgPpl = new WeakMap();
 function rgPeople(m) {
-  const sig = [m.clients, m.pet, m.opp, m.title, m.side].join('|'), memo = _rgPpl.get(m);
+  const sig = [m.clients, m.pet, m.opp, m.title, m.side, JSON.stringify(m.vak || [])].join('|'), memo = _rgPpl.get(m);
   if (memo && memo.sig === sig && memo.at === S.data) return memo.v;
   const out = [], add = n => { n = rgTidy(n); if (!n) return; const k = rgKind(n); if (k === 'official' || (k === 'person' && !rgIsName(n))) return; if (!out.some(x => rgSame(x, n))) out.push(n); };
+  if (Array.isArray(m.vak) && m.vak.length) {   // his ticks: exactly the parties the vakalatnama is filed for
+    m.vak.forEach(v => { const k = rgKind(v.name); add(k === 'firm' ? (v.via || rgFirmOwner(v.name) || v.name) : k === 'co' ? rgTidy(v.name) : v.name); });
+    _rgPpl.set(m, { sig, at: S.data, v: out }); return out;
+  }
   const cl = rgNames(m), firstPerson = cl.find(c => rgKind(c) === 'person') || '';
   const viaOf = c => (rgEntries(c)[0] || {}).via || '';
   cl.forEach(c => { const k = rgKind(c); if (k === 'firm') add(viaOf(c) || rgFirmOwner(c) || rgTidy(c.split(RG_DESC)[0])); else add(k === 'co' ? rgTidy(c.split(/\b(?:through|thru)\b/i)[0]) : c.split(RG_DESC)[0]); });
@@ -183,6 +189,13 @@ const rgHearDates = m => [...new Set((m.hearings || []).filter(h => h && h.date 
 const rgProofs = m => (m.proofs || []).filter(p => !p.deleted);
 const rgStatus = m => !isOpen(m) ? (m.status === 'Decided' ? 'Decided' + (m.outcome ? ' – ' + m.outcome : '') : m.status || 'Closed') + ((m.decidedOn || m.closedOn) ? ' (' + dmy(m.decidedOn || m.closedOn) + ')' : '') : (m.status || 'Pending');
 
+/* vakalatnama dates: one date, or each date with the parties it was filed for */
+function rgVakCell(m) {
+  const v = (m.vak || []).filter(x => x.date);
+  const ds = [...new Set(v.map(x => x.date))].sort();
+  if (ds.length > 1) return ds.map(d => dmy(d) + ' – ' + v.filter(x => x.date === d).map(x => x.name).join(', ')).join('\n');
+  return ds[0] ? dmy(ds[0]) : m.vakDate ? dmy(m.vakDate) : RG_TE;
+}
 /* ---------- A. Practice register ---------- */
 function rgPractice(onlyYear) {
   const ms = live().filter(m => m.forum !== 'Advisory' && (m.status || '') !== 'Not filed');
@@ -192,7 +205,7 @@ function rgPractice(onlyYear) {
       const ds = rgHearDates(m).filter(inY), pf = rgProofs(m).filter(p => inY(p.date) || (!p.date && inY(m.vakDate)));
       const proof = pf.map(p => (p.kind || 'Certified copy') + (p.date ? ' dt. ' + dmy(p.date) : '') + (p.note ? ' (' + p.note + ')' : ''));
       if (ds.length) proof.push('Order sheet: ' + (ds.length > 4 ? ds.slice(0, 2).map(dmy).join(', ') + ' … ' + dmy(ds[ds.length - 1]) + ' (' + ds.length + ' dates)' : ds.map(dmy).join(', ')));
-      return { m, g: rgGroupOf(m), cc: pf.filter(p => /certified/i.test(p.kind || 'Certified copy')).length, cells: [rgCourt(m), rgCase(m), rgParties(m), rgAppearing(m), m.vakDate ? dmy(m.vakDate) : RG_TE, proof.join('\n') || 'Order sheet ' + RG_TE, rgStatus(m)] };
+      return { m, g: rgGroupOf(m), cc: pf.filter(p => /certified/i.test(p.kind || 'Certified copy')).length, cells: [rgCourt(m), rgCase(m), rgParties(m), rgAppearing(m), rgVakCell(m), proof.join('\n') || 'Order sheet ' + RG_TE, rgStatus(m)] };
     }).sort((a, b) => a.g - b.g || String(a.m.court).localeCompare(String(b.m.court)) || (a.m.year || 0) - (b.m.year || 0) || (a.m.n || 0) - (b.m.n || 0));
     const byG = [0, 1, 2].map(g => rows.filter(r => r.g === g));
     const ccMatters = rows.filter(r => r.cc).length, ccTotal = rows.reduce((s, r) => s + r.cc, 0);
@@ -340,25 +353,29 @@ function regSection(m) {
   if (m.forum === 'Advisory') return '';
   const ps = rgProofs(m).sort((a, b) => (a.date || '').localeCompare(b.date || ''));
   return `<section class="card"><div class="h2" style="margin-bottom:6px"><h2>Practice register</h2><span class="sub"><button class="linkbtn" data-act="regedit" data-id="${m.id}">${m.vakDate || ps.length ? 'Edit' : '+ Add'}</button></span></div>
-    <div class="kv"><span>Vakalatnama filed on</span><b>${m.vakDate ? dmy(m.vakDate) : '<i style="color:var(--red-ink);font-weight:600">not entered</i>'}</b><span>Certified copies / order sheets</span><b>${ps.length ? ps.map(p => esc((p.kind || 'Certified copy') + (p.date ? ' ' + dmy(p.date) : '') + (p.note ? ' – ' + p.note : ''))).join('<br>') : '<i style="color:var(--muted);font-weight:600">none recorded</i>'}</b></div></section>`;
+    <div class="kv">${(m.vak || []).length ? `<span>Vakalatnama for</span><b>${esc(vkLine(m.vak)).replace(/\n/g, '<br>')}</b>` : `<span>Vakalatnama filed on</span><b>${m.vakDate ? dmy(m.vakDate) : '<i style="color:var(--red-ink);font-weight:600">not entered</i>'}</b>${m.pet || m.opp ? '<span>Filed for</span><b><i style="color:var(--red-ink);font-weight:600">not ticked</i></b>' : ''}`}<span>Certified copies / order sheets</span><b>${ps.length ? ps.map(p => esc((p.kind || 'Certified copy') + (p.date ? ' ' + dmy(p.date) : '') + (p.note ? ' – ' + p.note : ''))).join('<br>') : '<i style="color:var(--muted);font-weight:600">none recorded</i>'}</b></div></section>`;
 }
 function sheetRegEdit(m) {
   const ps = rgProofs(m).sort((a, b) => (a.date || '').localeCompare(b.date || ''));
   openSheet(`<div class="s-head"><div><small>${esc(mref(m))} · ${esc(caseLine(m))}</small><h1>Practice register</h1></div><button class="x" data-act="close" aria-label="Close">${I.x}</button></div>
-    <div class="grp" style="gap:10px"><div class="field"><label for="rv_d">Vakalatnama filed on</label><input class="in" type="date" id="rv_d" value="${esc(m.vakDate || '')}" max="${todayIso()}"></div>
+    <div class="grp" style="gap:10px">${(m.pet || m.opp) && typeof vkMount === 'function' ? '<div id="rv_vk" class="vk-box"></div>' : `<div class="field"><label for="rv_d">Vakalatnama filed on</label><input class="in" type="date" id="rv_d" value="${esc(m.vakDate || '')}" max="${todayIso()}"></div><p class="hint" style="margin:0">Fill the petitioner and opposite side in Edit to tick the parties the vakalatnama is filed for.</p>`}
     ${ps.length ? `<div class="hist">${ps.map(p => `<div><b>${p.date ? dmy(p.date) : '—'}</b><span>${esc(p.kind || 'Certified copy')}${p.note ? ' – ' + esc(p.note) : ''} <button class="linkbtn" data-rv="${p.id}" style="color:var(--red)">Remove</button></span></div>`).join('')}</div>` : ''}
     <span class="lbl">Add proof of practice</span>
     <div class="two"><div class="field"><label for="rv_k">What</label><select class="in" id="rv_k"><option>Certified copy</option><option>Order sheet</option><option>Copy of order (internet)</option></select></div><div class="field"><label for="rv_pd">Order / copy dated</label><input class="in" type="date" id="rv_pd"></div></div>
     <div class="field"><label for="rv_n">Note <small>(optional)</small></label><input class="in" id="rv_n" placeholder="e.g. order dt. 12.11.2026, copy received 20.11.2026"></div>
     <button class="save" id="rv_s">Save</button></div>`);
   $('#sheet-root').onclick = e => { const b = e.target.closest('[data-rv]'); if (!b) return; change(() => { const p = (m.proofs || []).find(x => x.id === b.dataset.rv); if (p) { p.deleted = true; logChange(m, 'Proof of practice removed: ' + (p.kind || '') + ' ' + dmy(p.date)); } touch(m); }); sheetRegEdit(m); };
+  if ($('#rv_vk')) vkMount($('#rv_vk'), m, () => ({ pet: m.pet || '', opp: m.opp || '', clients: m.clients || '' }));
   $('#rv_s').onclick = () => {
-    const vd = $('#rv_d').value, pd = $('#rv_pd').value, note = $('#rv_n').value.trim(), kind = $('#rv_k').value;
+    const vkR = $('#rv_vk') ? vkCollect($('#rv_vk')) : null;
+    const vd = $('#rv_d') ? $('#rv_d').value : (m.vakDate || ''), pd = $('#rv_pd').value, note = $('#rv_n').value.trim(), kind = $('#rv_k').value;
     change(() => {
-      if ((vd || '') !== (m.vakDate || '')) { logChange(m, 'Vakalatnama filed on: ' + (vd ? dmy(vd) : '—')); m.vakDate = vd; }
+      if ($('#rv_d') && (vd || '') !== (m.vakDate || '')) { logChange(m, 'Vakalatnama filed on: ' + (vd ? dmy(vd) : '—')); m.vakDate = vd; }
+      if (vkR) { vkApply(m, vkR); if (vkR.bill) { const bn = rgNames(vkR.bill), cn = rgNames(m.clients); if (!(bn.length === cn.length && bn.every(b => cn.some(c => rgSame(b, c))))) { logChange(m, 'Client: ' + (m.clients || '—') + ' → ' + vkR.bill + ' (deal with / bill)'); m.clients = vkR.bill; if (!(m.letters || []).length) m.clientCode = codeOfClient(m.clients, m.id) || ''; } } }
       if (pd || note) { m.proofs = (m.proofs || []).concat([{ id: uid(), kind, date: pd, note }]); logChange(m, 'Proof of practice: ' + kind + (pd ? ' dt. ' + dmy(pd) : '')); }
       touch(m);
     });
+    if (vkR) rgEnsureCodes();
     toast('Saved'); closeSheet(); if (typeof render === 'function') render();
   };
 }
