@@ -4,7 +4,8 @@
         year in which it has a date (order sheet showing appearance); the vakalatnama date shows when it came on record.
         Columns: S. No. | Forum / court | Matter / Case no. / Title | Party names | Appearing for | Vakalatnama filed on |
         Proof of practice (certified copy / order sheet) | Status. Each year ends with a total and certified copies obtained.
-   B-1. CLIENT FILE — one client's own matters. B-2. COMMON MATTERS of that client with other clients.
+   B-1. CLIENT FILE — matters where he is your only client. B-2. COMMON MATTERS — matters where he is one of several of
+        your clients (001 + 002 + 003), each shown with his client code; the same matter appears in every co-client's B-2.
         Columns: S. No. | Forum / court | Matter / Case no. / Title | Party names | Appearing for | Stage | Last date |
         Next date and purpose | Fees (agreed / received / balance) — the fees column only in the office copy.
    Each matter page has a "Practice register" box: vakalatnama filed on, and certified copies / order sheets obtained.
@@ -33,12 +34,12 @@ const rgCourt = m => { const f = m.forum === 'HC' ? 'High Court, Lucknow Bench' 
 const rgCase = m => [mref(m), [m.type, m.caseNo].filter(Boolean).join(' No. ') || RG_TE, m.title || ''].filter(Boolean).join('\n');
 function rgParties(m) {
   const P = typeof partiesOf === 'function' ? partiesOf(m) : { a: m.title, b: '' };
-  const num = s => String(s || '').split('\n').map(x => x.trim()).filter(Boolean).map((x, i, a) => a.length > 1 || true ? (i + 1) + '. ' + x : x);
+  const num = t => { const E = rgEntries(t); return E.length ? E.map((e, i) => (E.length > 1 ? (i + 1) + '. ' : '') + e.name + (e.via && rgKind(e.name) !== 'official' ? ' (through ' + e.via + ')' : '') + (e.more ? ' ' + e.more.trim() : '')) : String(t || '').split('\n').filter(Boolean); };
   const a = num(P.a), b = num(P.b);
   return b.length ? a.concat(['Versus'], b).join('\n') : a.join('\n');
 }
-/* the clients of a matter, one by one */
-const rgNames = m => String(m.clients || '').split(/\s*(?:,|&|\band\b|\/|\n)\s*/i).map(x => x.replace(/\b(anr|ors|others|another)\.?$/i, '').trim()).filter(x => x && !/^(anr|ors|others|another)\.?$/i.test(x));
+/* the clients named in a matter's Client field, one by one */
+const rgNames = m => String((m && m.clients !== undefined ? m.clients : m) || '').split(/\s*(?:,|&|\band\b|\/(?![so]\b)|\n)\s*/i).map(x => x.replace(/\b(anr|ors|others|another)\.?$/i, '').trim()).filter(x => x && !/^(\d+\s*)?(anr|ors|others|another)\.?$/i.test(x));
 /* the same person written two ways ("Anuj Gupta" / "Anuj Kumar Gupta"): same key, or same first and last name */
 const rgTok = n => String(n || '').toLowerCase().replace(/\b(dr|smt|shri|sri|sh|mr|mrs|ms|km|late)\.?\s+/g, '').replace(/[^a-z ]/g, ' ').split(/\s+/).filter(Boolean);
 function rgSame(a, b) {
@@ -46,15 +47,131 @@ function rgSame(a, b) {
   const x = rgTok(a), y = rgTok(b); if (x.length < 2 || y.length < 2) return false;
   return x[0] === y[0] && x[x.length - 1] === y[y.length - 1];
 }
-function rgCodeOf(name) {   // a client's code: from his own matters
+
+/* ---------- who your clients are in a matter (his rule, 16.12.2026) ----------
+   Everyone on your side of the case whom you appear for is your client. A proprietorship or partnership firm counts as
+   its proprietor / partner (M/s Maa Gayatri Enterprises = Anuj Gupta); a company (Pvt. Ltd., LLP) is its own client.
+   Party names are read from the matter's Petitioner side / Opposite side; your side is the one where your client's name
+   appears. If neither side names him, only the Client field is used (nothing is guessed).
+   B-1 = matters where he is your only client; B-2 = matters with more of your clients (each with his client code). */
+const RG_DESC = /\s*(?:,|\(|\bs\/o\b|\bd\/o\b|\bw\/o\b|\bson of\b|\bwife of\b|\bdaughter of\b|\bhusband of\b|\baged?\b|\bage about\b|\br\/o\b|\bresident\b|\bresiding\b|\bpresently\b|\bthrough\b|\bthru\b|\bproprietor\b|\bpartner\b|\bmanaging\b|\bpermanent\b|\bvillage\b|\bmohalla\b|\bhouse no\b)/i;
+const RG_FIRM = /\bm\/s\b|\bmessrs\b|\benterprises?\b|\btraders?\b|\bindustries\b|&\s*co\b|\bagenc(?:y|ies)\b|\bbuilders?\b|\bconstructions?\b|\bfirm\b|\bsons\b|\bstores?\b|\bassociates\b/i;
+const RG_CO = /\b(pvt|private\s+limited|limited|ltd|llp|society|trust|rwa|association|foundation|school|hospital)\b\.?/i;
+const RG_OFFICIAL = /\b(state|union of india|govt|government|police|s\.?\s?h\.?\s?o|station house|ministry|secretary|commissioner|collector|magistrate|superintendent|authority|nagar nigam|municipal|registrar|tribunal|court|department|inspector|officer|bank|insurance|c\.?b\.?i|enforcement|investigating)\b/i;
+const RG_NOTNAME = /\b(application|petition|revision|complaint|appeal|section|versus|hon'?ble|bench|judicature|crime|case|no|u|cr\.?p\.?c|bnss|ipc|bns|district|lucknow|allahabad|police|station)\b/i;
+const RG_ROLEW = /\b(petitioners?|applicants?|appellants?|revisionists?|complainants?|plaintiffs?|claimants?|opposite|party|parties|respondents?|accused|defendants?|informant|victim|side|for|op|ops|state|caveator|objector|decree|holder|debtor|guardian)\b/i;
+const rgTidy = s => { s = String(s || '').replace(/\s+/g, ' ').replace(/^[\s.,:;–—-]+|[\s,:;–—-]+$|\.{2,}$/g, '').trim(); if (s && s === s.toUpperCase() && /[A-Z]{3}/.test(s)) s = s.toLowerCase().replace(/\b([a-z])/g, c => c.toUpperCase()).replace(/\bM\/S\b/i, 'M/s'); return s; };
+const rgWords = s => String(s || '').split(/\s+/).filter(Boolean);
+/* a person's name: letters only, 1 to 6 words, not a heading or an office */
+const rgIsName = (s, minWords = 1) => { s = rgTidy(s); const w = rgWords(s); return w.length >= minWords && w.length <= 6 && /^[A-Za-z. '’-]+$/.test(s) && /[A-Za-z]{3}/.test(s) && !RG_OFFICIAL.test(s) && !RG_NOTNAME.test(s) && !/^(anr|ors|others|another|the)\.?$/i.test(s); };
+/* "1. Anuj Gupta, Manish Singh, Rakesh Kumar Singh" / "2. M/s Maa Gayatri Enterprises through its proprietor Anuj Gupta, R/o …" → one entry per party */
+function rgEntries(text) {
+  const out = [];
+  String(text || '').split(/\n|(?:^|\s)(?=\(?\d{1,2}[.)]\s)/).forEach(raw => {
+    let s = raw.replace(/^\s*\(?\d{1,2}[.)]\s*/, '').replace(/\s+/g, ' ').trim(); if (!s) return;
+    const more = (s.match(/&\s*(?:\d+|two|three|four|five|six)?\s*(?:ors|others|anr|another)\.?/i) || [''])[0];
+    s = s.replace(/&\s*(?:\d+|two|three|four|five|six)?\s*(?:ors|others|anr|another)\.?/ig, ' ').trim();
+    let via = (s.match(/\b(?:through|thru\.?)\s+(?:its\s+|their\s+|the\s+)?(?:sole\s+|managing\s+)?(?:proprietor|proprietress|partner|director|owner|authori[sz]ed\s+(?:signatory|representative))?\s*(?:shri|sri|smt\.?|mr\.?|mrs\.?|dr\.?)?\s*([A-Za-z][A-Za-z.]*(?:\s+[A-Za-z][A-Za-z.]*){0,4})/i) || [])[1] || '';
+    via = rgWords(via.split(RG_DESC)[0]).filter((w, i, a) => !(i === a.length - 1 && w.length === 1)).join(' ');
+    if (!rgIsName(via)) via = '';
+    const parts = s.split(/\s*(?:,|&|\band\b)\s*/i).map(x => x.trim()).filter(Boolean);
+    if (parts.length > 1 && parts.every(p => rgIsName(p, 2))) { parts.forEach(p => out.push({ name: rgTidy(p) })); if (more) out[out.length - 1].more = more; return; }
+    const name = rgTidy(s.split(RG_DESC)[0]);
+    if (name) out.push({ name, via: rgTidy(via), more: more || '' });
+  });
+  return out;
+}
+const rgKind = n => RG_CO.test(n) ? 'co' : RG_FIRM.test(n) ? 'firm' : RG_OFFICIAL.test(n) ? 'official' : 'person';
+/* which side is yours: the side where your client's name appears */
+function rgOurSide(m) {
+  const P = typeof partiesOf === 'function' ? partiesOf(m) : { a: m.title || '', b: '' };
+  const A = rgEntries(P.a), B = rgEntries(P.b);
+  const cl = rgNames(m).concat(typeof aliasesOf === 'function' ? aliasesOf(m.clients) : []);
+  const has = L => L.some(e => cl.some(c => rgSame(e.name, c) || (e.via && rgSame(e.via, c))));
+  const a = has(A), b = has(B);
+  return a && !b ? { s: 'a', L: A, A, B } : b && !a ? { s: 'b', L: B, A, B } : { s: '', L: [], A, B };
+}
+function rgFirmOwner(firm) {   // the proprietor / partner of a firm, from any matter that names him
+  const k = baseKey(String(firm).replace(/\bm\/s\b|\bmessrs\b/i, ''));
+  for (const m of live()) { const P = typeof partiesOf === 'function' ? partiesOf(m) : { a: '', b: '' };
+    for (const e of rgEntries(P.a + '\n' + P.b + '\n' + (m.clients || ''))) if (e.via && rgKind(e.name) === 'firm' && baseKey(e.name.replace(/\bm\/s\b|\bmessrs\b/i, '')) === k) return e.via; }
+  return '';
+}
+const _rgPpl = new WeakMap();
+function rgPeople(m) {
+  const sig = [m.clients, m.pet, m.opp, m.title, m.side].join('|'), memo = _rgPpl.get(m);
+  if (memo && memo.sig === sig && memo.at === S.data) return memo.v;
+  const out = [], add = n => { n = rgTidy(n); if (!n) return; const k = rgKind(n); if (k === 'official' || (k === 'person' && !rgIsName(n))) return; if (!out.some(x => rgSame(x, n))) out.push(n); };
+  const cl = rgNames(m), firstPerson = cl.find(c => rgKind(c) === 'person') || '';
+  const viaOf = c => (rgEntries(c)[0] || {}).via || '';
+  cl.forEach(c => { const k = rgKind(c); if (k === 'firm') add(viaOf(c) || rgFirmOwner(c) || rgTidy(c.split(RG_DESC)[0])); else add(k === 'co' ? rgTidy(c.split(/\b(?:through|thru)\b/i)[0]) : c.split(RG_DESC)[0]); });
+  const side = rgOurSide(m);
+  for (const e of side.L) {
+    const k = rgKind(e.name);
+    if (k === 'official') continue;
+    if (k === 'firm') { add(e.via || rgFirmOwner(e.name) || firstPerson || e.name); continue; }
+    add(e.name);
+  }
+  // a name written in "Appearing for" (e.g. "(Anuj Gupta)") is your client too
+  rgNames(String(m.side || '').replace(/[()]/g, ' ')).forEach(n => { n = rgTidy(n); if (rgIsName(n, 2) && !RG_ROLEW.test(n)) add(n); });
+  _rgPpl.set(m, { sig, at: S.data, v: out });
+  return out;
+}
+/* every client of the chambers, person by person, with his matters */
+function rgPersons() {
+  const P = [];
+  for (const m of live()) {
+    if (m.forum === 'Advisory') continue;
+    rgPeople(m).forEach((n, i) => {
+      let p = P.find(x => rgSame(x.name, n)); if (!p) P.push(p = { name: n, ms: [] });
+      if (i === 0 && rgNames(m).length === 1 && rgSame(m.clients, n) && !p.fromField) { p.name = clientName(m.clients) || n; p.fromField = true; }
+      if (!p.ms.includes(m)) p.ms.push(m);
+    });
+  }
+  P.forEach(p => p.key = clientKey(p.name));
+  return P.sort((a, b) => a.name.localeCompare(b.name));
+}
+function rgCodeOf(name) {   // a client's code: his own matters first, then the codes given to co-clients
   const cnt = {};
   live().forEach(m => { if (m.clientCode && rgNames(m).length <= 1 && rgSame(m.clients, name)) cnt[m.clientCode] = (cnt[m.clientCode] || 0) + 1; });
-  return Object.entries(cnt).sort((a, b) => b[1] - a[1])[0]?.[0] || '';
+  const own = Object.entries(cnt).sort((a, b) => b[1] - a[1])[0]?.[0]; if (own) return own;
+  const pc = (S.data?.meta || {}).pcodes || {}, k = clientKey(name);
+  if (pc[k]) return pc[k].code;
+  const hit = Object.values(pc).find(x => rgSame(x.name, name)); if (hit) return hit.code;
+  const lead = live().find(m => m.clientCode && rgNames(m).length > 1 && rgSame(rgNames(m)[0], name));   // first-named client of a joint matter
+  return lead ? lead.clientCode : '';
 }
-function rgAppearing(m, perClient) {
-  const ns = rgNames(m), role = m.side ? '(' + m.side + ')' : '';
-  if (ns.length <= 1 && !perClient) return [m.clients || RG_TE, role, 'Client code: ' + (m.clientCode || RG_TE)].filter(Boolean).join('\n');
-  return ns.map((n, i) => (ns.length > 1 ? (i + 1) + '. ' : '') + n + (perClient || ns.length > 1 ? ' (Client code: ' + ((ns.length === 1 && m.clientCode) || rgCodeOf(n) || RG_TE) + ')' : '')).concat(role ? [role] : []).join('\n');
+/* his instruction 16.12.2026: every client gets a code automatically — co-clients too (e.g. Gaurav Gupta) */
+function rgEnsureCodes() {
+  if (!S.data || typeof ccNext !== 'function') return 0;
+  const skip = S.data.meta?.codeSkip || {};
+  const need = rgPersons().filter(p => !rgCodeOf(p.name) && !skip[p.key] && rgKind(p.name) !== 'official' && rgKind(p.name) !== 'firm');   // a firm waits for its proprietor's name
+  // a matter without a code takes its lead client's code
+  const bare = live().filter(m => !m.clientCode && !(m.letters || []).length && m.forum !== 'Advisory' && rgPeople(m)[0] && rgCodeOf(rgPeople(m)[0]));
+  if (bare.length) change(() => bare.forEach(m => { const c = rgCodeOf(rgPeople(m)[0]); m.clientCode = c; logChange(m, 'Client code ' + c + ' (' + rgPeople(m)[0] + ')'); touch(m); }));
+  if (!need.length) return 0;
+  change(d => {
+    d.meta = d.meta || {}; const pc = Object.assign({}, d.meta.pcodes); let n = ccNext();
+    for (const p of need) {
+      const code = ccFmt(n++, initialsOf(p.name)); pc[p.key] = { code, name: p.name, on: todayIso() }; d.meta.pcodes = pc;
+      for (const m of p.ms) {
+        if (!m.clientCode && rgSame(rgPeople(m)[0], p.name) && !(m.letters || []).length) m.clientCode = code;
+        logChange(m, 'Client code ' + code + ' given to ' + p.name + (rgPeople(m).length > 1 ? ' (one of the clients in this matter)' : '')); touch(m);
+      }
+    }
+    d.meta['seq:C'] = Math.max(+d.meta['seq:C'] || 0, n - 1);
+  });
+  return need.length;
+}
+const rgRole = m => {
+  let r = String(m.side || '').trim().replace(/^\(\s*([^()]*)\s*\)$/, '$1').trim(); if (!r) return '';
+  if (rgNames(r).every(n => rgIsName(n) && !RG_ROLEW.test(n))) { const sd = rgOurSide(m).s; r = sd === 'b' ? 'Opposite party side' : sd === 'a' ? 'Petitioner / applicant side' : ''; if (!r) return ''; }
+  return 'as ' + r;
+};
+function rgAppearing(m) {
+  const ns = rgPeople(m), role = rgRole(m);
+  if (!ns.length) return [m.clients || RG_TE, role].filter(Boolean).join('\n');
+  return ns.map((n, i) => (ns.length > 1 ? (i + 1) + '. ' : '') + n + ' (' + (rgCodeOf(n) || (ns.length === 1 && m.clientCode) || RG_TE) + ')').concat(role ? [role] : []).join('\n');
 }
 const rgHearDates = m => [...new Set((m.hearings || []).filter(h => h && h.date && !/^(Filed|Converted to case)$/.test(h.happened || '')).map(h => h.date))].sort();
 const rgProofs = m => (m.proofs || []).filter(p => !p.deleted);
@@ -81,16 +198,16 @@ function rgPractice(onlyYear) {
 
 /* ---------- B. Client file ---------- */
 function rgClient(k) {
-  const gr = clientGroups().find(g => g.key === k); if (!gr) return null;
-  const mine = n => clientKey(n) === k || rgSame(n, gr.name);
-  const own = live().filter(m => m.forum !== 'Advisory' && rgNames(m).length <= 1 && (clientKey(m.clients) === k || mine(m.clients)));
-  const common = live().filter(m => m.forum !== 'Advisory' && rgNames(m).length > 1 && (clientKey(m.clients) === k || rgNames(m).some(mine)));
-  const related = [...new Set(common.flatMap(m => rgNames(m).filter(n => !mine(n))))];
+  const P = rgPersons(); let p = P.find(x => x.key === k);
+  if (!p) { const gr = clientGroups().find(g => g.key === k); const first = gr ? rgNames(gr.name)[0] || gr.name : ''; p = P.find(x => rgSame(x.name, first)) || P.find(x => gr && rgSame(x.name, gr.name)); }
+  if (!p) return null;
   const ord = (a, b) => (isOpen(b) - isOpen(a)) || (rgGroupOf(a) - rgGroupOf(b)) || (a.nextDate || '9999').localeCompare(b.nextDate || '9999');
+  const own = p.ms.filter(m => rgPeople(m).length <= 1).sort(ord), common = p.ms.filter(m => rgPeople(m).length > 1).sort(ord);
+  const related = common.flatMap(m => rgPeople(m)).filter(n => !rgSame(n, p.name)).reduce((acc, n) => { if (!acc.some(x => rgSame(x, n) || (rgCodeOf(x) && rgCodeOf(x) === rgCodeOf(n)))) acc.push(n); return acc; }, []).map(n => n + ' (' + (rgCodeOf(n) || 'no code') + ')');
   const fee = m => { const ag = num(m.feeAgreed) + (typeof dateFeeTotal === 'function' ? dateFeeTotal(m) : 0), rc = num(m.feeReceived); return ag || rc ? rupees(ag) + ' / ' + rupees(rc) + ' / ' + rupees(typeof feeDue === 'function' ? feeDue(m) : Math.max(0, ag - rc)) : RG_TE; };
   const stage = m => !isOpen(m) ? rgStatus(m) : [m.purpose, (typeof isStayed === 'function' && isStayed(m)) ? 'stayed by High Court' : '', (m.hearings || []).slice(-1)[0]?.happened].filter(Boolean)[0] || (STAGES.find(s => s[0] === stageOf(m)) || [, m.status])[1] || RG_TE;
-  const row = (m, per) => [rgCourt(m), rgCase(m), rgParties(m), rgAppearing(m, per), stage(m), 'Last: ' + (m.lastDate || rgHearDates(m).slice(-1)[0] ? dmy(m.lastDate || rgHearDates(m).slice(-1)[0]) : RG_TE), isOpen(m) ? 'Next: ' + (m.nextDate ? dmy(m.nextDate) + (m.purpose ? ' – ' + m.purpose : '') : (typeof isStayed === 'function' && isStayed(m)) ? 'Stayed' : (typeof isUnlisted === 'function' && isUnlisted(m)) ? 'Unlisted' : RG_TE) : '—', fee(m)];
-  return { gr, code: rgCodeOf(gr.name) || [...new Set(gr.ms.map(m => m.clientCode).filter(Boolean))][0] || '', own: own.sort(ord).map(m => row(m)), common: common.sort(ord).map(m => row(m, true)), related };
+  const row = m => [rgCourt(m), rgCase(m), rgParties(m), rgAppearing(m), stage(m), 'Last: ' + (m.lastDate || rgHearDates(m).slice(-1)[0] ? dmy(m.lastDate || rgHearDates(m).slice(-1)[0]) : RG_TE), isOpen(m) ? 'Next: ' + (m.nextDate ? dmy(m.nextDate) + (m.purpose ? ' – ' + m.purpose : '') : (typeof isStayed === 'function' && isStayed(m)) ? 'Stayed' : (typeof isUnlisted === 'function' && isUnlisted(m)) ? 'Unlisted' : RG_TE) : '—', fee(m)];
+  return { gr: { name: p.name, key: p.key }, code: rgCodeOf(p.name), own: own.map(row), common: common.map(row), related, nOwn: own.length, nCommon: common.length };
 }
 
 /* ---------- output: HTML for print / preview ---------- */
@@ -108,11 +225,12 @@ function rgHtmlA(years) {
 function rgHtmlB(C, office) {
   const head = office ? RG_HEAD_B : RG_HEAD_B.slice(0, -1), cut = r => office ? r : r.slice(0, -1);
   const tbl = rows => `<table class="rg"><thead><tr>${head.map(h => `<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows.length ? rows.map((r, i) => `<tr><td>${i + 1}</td>${cut(r).map(x => `<td>${rgH(x)}</td>`).join('')}</tr>`).join('') : `<tr><td colspan="${head.length}" class="rg-none">None.</td></tr>`}</tbody></table>`;
-  const who = `<p class="rg-sub">Client: ${esc(C.gr.name)}${C.related.length ? '   Related clients: ' + esc(C.related.join('; ')) : ''}</p>`;
+  const who = `<p class="rg-sub">Client: ${esc(C.gr.name)} (${esc(C.code || '—')})${C.related.length ? '   Other clients in common matters: ' + esc(C.related.join('; ')) : ''}</p>`;
   const copy = office ? '(office copy)' : '(client copy)';
   return `<h2 class="rg-t">B-1. CLIENT FILE: ${esc(C.gr.name.toUpperCase())} (Client Code: ${esc(C.code || '—')}) ${copy}</h2>${who}${tbl(C.own)}
     ${office ? '<p class="rg-note">The client copy omits the fees column and internal notes.</p>' : ''}
-    ${C.common.length ? `<h2 class="rg-t">B-2. COMMON MATTERS OF ${esc(C.gr.name.toUpperCase())} WITH OTHER CLIENTS ${copy}</h2>${who}${tbl(C.common)}` : ''}`;
+    <h2 class="rg-t">B-2. COMMON MATTERS OF ${esc(C.gr.name.toUpperCase())} WITH OTHER CLIENTS (Client Code: ${esc(C.code || '—')}) ${copy}</h2>${who}${tbl(C.common)}
+    <p class="rg-note">B-1: matters where ${esc(C.gr.name)} is the only client. B-2: matters where ${esc(C.gr.name)} is one of several clients; each client is shown with his client code. A firm is shown under its proprietor / partner.</p>`;
 }
 const RG_CSS = `.rg-lh{text-align:center;margin-bottom:6pt}.rg-lh b{font-size:15pt;letter-spacing:.5pt}.rg-lh div{font-size:9.5pt}
   .rg-t{font-size:11.5pt;margin:12pt 0 4pt}.rg-sub{font-size:9.5pt;margin:0 0 4pt}.rg-note{font-size:8.5pt;font-style:italic;margin:4pt 0 8pt}
@@ -121,7 +239,7 @@ const RG_CSS = `.rg-lh{text-align:center;margin-bottom:6pt}.rg-lh b{font-size:15
   .rg-tot td{font-weight:bold;background:#F2F2F2}.rg-none{font-style:italic;color:#555}.te{color:#C00000}tr{page-break-inside:avoid}`;
 function rgPrint(title, html) {
   const w = window.open('', '_blank'); if (!w) return toast('Allow pop-ups for SM Chambers to print');
-  w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${esc(title)}</title><style>@page{size:A4 landscape;margin:0.42in}body{font-family:Calibri,Carlito,Arial,sans-serif;color:#000;margin:0}${RG_CSS}</style></head><body>${rgLetterhead()}${html}<script>window.onload=function(){setTimeout(function(){window.print()},300)}<\/script></body></html>`);
+  w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${esc(title)}</title><style>@page{size:A4 landscape;margin:0.42in}@media print{.noprint{display:none}}body{font-family:Calibri,Carlito,Arial,sans-serif;color:#000;margin:0}${RG_CSS}</style></head><body><div class="noprint" style="background:#FFF4D6;border:1px solid #E0B040;padding:8px 10px;margin-bottom:10px;font-size:13px">In the print box choose <b>Paper: A4</b> and <b>Layout / Orientation: Landscape</b>. For the exact format, use <b>Word</b> instead.</div>${rgLetterhead()}${html}<script>window.onload=function(){setTimeout(function(){window.print()},300)}<\/script></body></html>`);
   w.document.close();
 }
 
@@ -169,15 +287,18 @@ function sheetRegisters() {
       <div class="field"><label for="rg_y">Which year</label><select class="in" id="rg_y"><option value="0">All years (${dmy(c.from)} – ${dmy(c.to)})</option>${ys.map(Y => `<option value="${Y.y.n}">Year ${Y.y.n}: ${dmy(Y.y.from)} – ${dmy(Y.y.to)}</option>`).join('')}</select></div>
       <div class="two"><button class="act primary" data-rg="adl" style="min-height:46px">⤓ Word</button><button class="act blue" data-rg="apr" style="min-height:46px">🖨 Print / PDF</button></div>
       <button type="button" class="linkbtn" data-rg="cop">Certificate of Practice details</button></div>
-    <div class="grp" style="gap:8px;margin-top:14px"><span class="lbl">B. Client file (B-1 own matters, B-2 common matters)</span>
+    <div class="grp" style="gap:8px;margin-top:14px"><span class="lbl">B. Client file (B-1 sole client, B-2 with other clients)</span>
+      ${(() => { const n = live().filter(m => m.forum !== 'Advisory' && !(m.pet || m.opp)).length; return `<p class="hint" style="margin:0">Co-clients are found from the party names in each matter.${n ? ` <b>${n} matter${n > 1 ? 's have' : ' has'} no party names</b> — read them from the case files:` : ''}</p>`; })()}
+      ${typeof sheetReadFolders === 'function' ? `<button class="act" data-rg="read" style="min-height:44px">📂 Read case folders for party names</button>` : ''}
       <label class="search">${I.search}<input type="search" id="rg_q" placeholder="Search client"></label><div id="rg_l" class="pd-list"></div></div>`);
-  const gs = clientGroups().filter(g => g.ms.some(m => m.forum !== 'Advisory'));
-  const draw = q => { const s = (q || '').toLowerCase(); $('#rg_l').innerHTML = gs.filter(g => !s || g.name.toLowerCase().includes(s)).slice(0, 30).map(g => `<button class="pd-mrow" data-rg="cl" data-k="${esc(g.key)}"><span>${esc(g.name)}<small>${g.ms.length} matter${g.ms.length > 1 ? 's' : ''}${rgCodeOf(g.name) ? ' · ' + esc(rgCodeOf(g.name)) : ''}</small></span></button>`).join(''); };
+  const gs = rgPersons();
+  const draw = q => { const s = (q || '').toLowerCase(); $('#rg_l').innerHTML = gs.filter(g => !s || g.name.toLowerCase().includes(s) || (rgCodeOf(g.name) || '').toLowerCase().includes(s)).slice(0, 40).map(g => { const one = g.ms.filter(m => rgPeople(m).length <= 1).length, two = g.ms.length - one; return `<button class="pd-mrow" data-rg="cl" data-k="${esc(g.key)}"><span>${esc(g.name)}<small>${esc(rgCodeOf(g.name) || 'no code')} · B-1: ${one} · B-2: ${two}</small></span></button>`; }).join('') || '<p class="empty">No client found.</p>'; };
   draw(''); $('#rg_q').oninput = e => draw(e.target.value);
   $('#sheet-root').onclick = async e => {
     const b = e.target.closest('[data-rg]'); if (!b) return; const w = b.dataset.rg;
     if (w === 'cl') return sheetClientFile(b.dataset.k);
     if (w === 'cop') return sheetCop();
+    if (w === 'read') return sheetReadFolders();
     const yn = +$('#rg_y').value, html = rgHtmlA(rgPractice(yn || 0));
     const nm = 'Practice register ' + (yn ? 'Year ' + yn : dmy(c.from) + ' to ' + dmy(c.to));
     if (w === 'apr') rgPrint(nm, html); else { b.disabled = true; try { await rgDocx(nm, html); } catch (er) { toast(er.message, 4000); } b.disabled = false; }

@@ -15,9 +15,11 @@ function initialsOf(name) {
 }
 const sameClient = (a, b) => { const k = clientKey(a); return !!k && k === clientKey(b); };
 /* the code this client already has in his other matters ('' if none, or if they disagree) */
-function codeOfClient(name, exceptId) { const cs = [...new Set(live().filter(x => x.id !== exceptId && x.clientCode && sameClient(x.clients, name)).map(x => x.clientCode))]; return cs.length === 1 ? cs[0] : ''; }
+function codeOfClient(name, exceptId) { const cs = [...new Set(live().filter(x => x.id !== exceptId && x.clientCode && sameClient(x.clients, name)).map(x => x.clientCode))]; return cs.length === 1 ? cs[0] : cs.length ? '' : pcodeOf(name); }
+/* codes given to co-clients who have no matter of their own yet (registers.js, 16.12.2026) */
+function pcodeOf(name) { const pc = S.data?.meta?.pcodes || {}, k = clientKey(name); if (pc[k]) return pc[k].code; const h = Object.values(pc).find(x => typeof rgSame === 'function' && rgSame(x.name, name)); return h ? h.code : ''; }
 const ccNum = code => { const m = String(code || '').match(CC_RX); return m ? +m[1] : 0; };
-function ccNext() { return Math.max(+(S.data?.meta || {})['seq:C'] || 0, ...live().map(m => ccNum(m.clientCode)), 0) + 1; }
+function ccNext() { return Math.max(+(S.data?.meta || {})['seq:C'] || 0, ...live().map(m => ccNum(m.clientCode)), ...Object.values(S.data?.meta?.pcodes || {}).map(x => ccNum(x.code)), 0) + 1; }
 const ccFmt = (n, ini) => 'C' + String(n).padStart(3, '0') + '-' + ini;
 const ccSkip = () => S.data?.meta?.codeSkip || {};
 const iniClean = s => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6);
@@ -46,7 +48,8 @@ function sheetCodes(filter) {
       <p class="hint" style="margin-top:0">Code = client number (given by the app) + initials (yours to edit until the first letter goes out, or until you tap <b>Fix</b>), e.g. <b>C004-RDP</b>. Built from <b>who your client is</b> in each matter — change it where it is wrong. Nothing is saved until you approve.</p>
       <div class="chips"><button class="chip ${st.f === 'todo' ? 'on' : ''}" data-cc="f" data-v="todo">To approve (${todo.length})</button><button class="chip ${st.f === 'done' ? 'on' : ''}" data-cc="f" data-v="done">Approved (${done.length})</button><button class="chip ${st.f === 'skip' ? 'on' : ''}" data-cc="f" data-v="skip">Skipped (${skipped.length})</button></div>
       ${st.f === 'todo' && todo.length ? `<button class="save" data-cc="all" style="margin:10px 0">Approve all ${todo.length} as shown</button>` : ''}
-      <div class="grp" style="gap:10px;margin-top:8px">${list.map(g => card(g)).join('') || '<p class="empty">Nothing here.</p>'}</div>`);
+      <div class="grp" style="gap:10px;margin-top:8px">${list.map(g => card(g)).join('') || '<p class="empty">Nothing here.</p>'}</div>
+      ${st.f === 'done' ? (() => { const pc = Object.values(S.data?.meta?.pcodes || {}).filter(x => !G.some(g => g.code === x.code)); return pc.length ? `<span class="lbl" style="margin-top:14px;display:block">Clients named only as co-clients (${pc.length})</span><div class="hist">${pc.sort((a, b) => ccNum(a.code) - ccNum(b.code)).map(x => `<div><b style="font-family:var(--mono);font-size:11px">${esc(x.code)}</b><span>${esc(x.name)}</span></div>`).join('')}</div>` : ''; })() : ''}`);
   };
   const card = g => {
     const locked = g.code && ccLocked(g), ek = 'e_' + btoa(unescape(encodeURIComponent(g.key))).replace(/[^a-z0-9]/gi, '');

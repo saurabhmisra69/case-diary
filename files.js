@@ -651,6 +651,8 @@ function runOneTimeFixes() {
   if (!S.data || !S.account) return;
   const done = S.data.fixes || [];
   { const n = typeof clearClosedDates === 'function' ? clearClosedDates() : 0; if (n) toast('Next date and purpose removed from ' + n + ' decided / closed matter' + (n > 1 ? 's' : ''), 4500); }
+  { // his instruction 16.12.2026: client codes built automatically for every client, co-clients included
+    const n = typeof rgEnsureCodes === 'function' ? rgEnsureCodes() : 0; if (n) toast('Client codes given to ' + n + ' client' + (n > 1 ? 's' : '') + ' (see Client codes)', 5000); }
   { const n = fillYearsFromCaseNo(); if (n) toast(n + ' matter' + (n > 1 ? 's' : '') + ' got the year from the case no. (new matter ref.)', 5000); }
   { // his instruction 25.11.2026: no "(W/S)" in the case type — "Criminal Case (W/S)" is just "Criminal Case"
     const ws = /\s*\(\s*w\s*\/\s*s\s*\)\s*|\s+w\/s\b/ig, hit = live().filter(m => ws.test(m.type || '') && !(ws.lastIndex = 0));
