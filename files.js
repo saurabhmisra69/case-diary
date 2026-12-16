@@ -651,6 +651,10 @@ function runOneTimeFixes() {
   if (!S.data || !S.account) return;
   const done = S.data.fixes || [];
   { const n = typeof clearClosedDates === 'function' ? clearClosedDates() : 0; if (n) toast('Next date and purpose removed from ' + n + ' decided / closed matter' + (n > 1 ? 's' : ''), 4500); }
+  if (!done.includes('2026-12-16-code-tidy') && typeof rgTidyCodes === 'function') {
+    const n = rgTidyCodes(); change(d => { d.fixes = [...(d.fixes || []), '2026-12-16-code-tidy']; });
+    if (n) toast('Removed ' + n + ' client code' + (n > 1 ? 's' : '') + ' given by mistake today', 5000);
+  }
   { // his instruction 16.12.2026: client codes built automatically for every client, co-clients included
     const n = typeof rgEnsureCodes === 'function' ? rgEnsureCodes() : 0; if (n) toast('Client codes given to ' + n + ' client' + (n > 1 ? 's' : '') + ' (see Client codes)', 5000); }
   { const n = fillYearsFromCaseNo(); if (n) toast(n + ' matter' + (n > 1 ? 's' : '') + ' got the year from the case no. (new matter ref.)', 5000); }

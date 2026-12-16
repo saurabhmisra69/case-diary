@@ -42,9 +42,13 @@ function rgParties(m) {
 const rgNames = m => String((m && m.clients !== undefined ? m.clients : m) || '').split(/\s*(?:,|&|\band\b|\/(?![so]\b)|\n)\s*/i).map(x => x.replace(/\b(anr|ors|others|another)\.?$/i, '').trim()).filter(x => x && !/^(\d+\s*)?(anr|ors|others|another)\.?$/i.test(x));
 /* the same person written two ways ("Anuj Gupta" / "Anuj Kumar Gupta"): same key, or same first and last name */
 const rgTok = n => String(n || '').toLowerCase().replace(/\b(dr|smt|shri|sri|sh|mr|mrs|ms|km|late)\.?\s+/g, '').replace(/[^a-z ]/g, ' ').split(/\s+/).filter(Boolean);
+/* "Fatima @ Pammi", "Deepak Mishra(SARFAESI)", "Vikas Refrigeration (Irfan Ahmad)" → the name before the alias / bracket */
+const rgCore = n => String(n || '').split(/\(|@|\s+(?:alias|aka|urf|a\.k\.a\.?)\s+/i)[0].replace(/\s+/g, ' ').trim();
 function rgSame(a, b) {
   if (!a || !b) return false; if (clientKey(a) === clientKey(b)) return true;
-  const x = rgTok(a), y = rgTok(b); if (x.length < 2 || y.length < 2) return false;
+  const ca = rgCore(a), cb = rgCore(b); if (ca && cb && clientKey(ca) === clientKey(cb)) return true;
+  const x = rgTok(ca), y = rgTok(cb); if (x.length < 2 || y.length < 2) return false;
+  const [s, l] = x.length <= y.length ? [x, y] : [y, x]; if (s.length < l.length && s.every((w, i) => w === l[i])) return true;   // "Vipin Kumar" = "Vipin Kumar Baliyan"
   return x[0] === y[0] && x[x.length - 1] === y[y.length - 1];
 }
 
@@ -110,20 +114,23 @@ function rgPeople(m) {
   const out = [], add = n => { n = rgTidy(n); if (!n) return; const k = rgKind(n); if (k === 'official' || (k === 'person' && !rgIsName(n))) return; if (!out.some(x => rgSame(x, n))) out.push(n); };
   if (Array.isArray(m.vak) && m.vak.length) {   // his ticks: exactly the parties the vakalatnama is filed for
     m.vak.forEach(v => { const k = rgKind(v.name); add(k === 'firm' ? (v.via || rgFirmOwner(v.name) || v.name) : k === 'co' ? rgTidy(v.name) : v.name); });
+    const lead = rgNames(m)[0] || ''; out.sort((a, b) => rgSame(b, lead) - rgSame(a, lead));   // the client you deal with first
     _rgPpl.set(m, { sig, at: S.data, v: out }); return out;
   }
   const cl = rgNames(m), firstPerson = cl.find(c => rgKind(c) === 'person') || '';
   const viaOf = c => (rgEntries(c)[0] || {}).via || '';
   cl.forEach(c => { const k = rgKind(c); if (k === 'firm') add(viaOf(c) || rgFirmOwner(c) || rgTidy(c.split(RG_DESC)[0])); else add(k === 'co' ? rgTidy(c.split(/\b(?:through|thru)\b/i)[0]) : c.split(RG_DESC)[0]); });
   const side = rgOurSide(m);
+  const named = rgNames(String(m.side || '').replace(/[()]/g, ',')).map(rgTidy).filter(n => rgIsName(n, 2) && !RG_ROLEW.test(n));
   for (const e of side.L) {
     const k = rgKind(e.name);
     if (k === 'official') continue;
+    if (named.length && !named.concat(cl).some(x => rgSame(x, e.via || e.name) || rgSame(x, e.name))) continue;   // "Accused (Piyush Sarin)": only him, not his co-accused
     if (k === 'firm') { add(e.via || rgFirmOwner(e.name) || firstPerson || e.name); continue; }
     add(e.name);
   }
   // a name written in "Appearing for" (e.g. "(Anuj Gupta)") is your client too
-  rgNames(String(m.side || '').replace(/[()]/g, ' ')).forEach(n => { n = rgTidy(n); if (rgIsName(n, 2) && !RG_ROLEW.test(n)) add(n); });
+  named.forEach(add);
   _rgPpl.set(m, { sig, at: S.data, v: out });
   return out;
 }
@@ -147,13 +154,35 @@ function rgPersons() {
 }
 function rgCodeOf(name) {   // a client's code: his own matters first, then the codes given to co-clients
   const cnt = {};
-  live().forEach(m => { if (m.clientCode && rgNames(m).length <= 1 && rgSame(m.clients, name)) cnt[m.clientCode] = (cnt[m.clientCode] || 0) + 1; });
+  live().forEach(m => { if (m.clientCode && rgNames(m).length <= 1 && (rgSame(m.clients, name) || rgSame(rgTidy(rgCore(rgNames(m)[0] || '').split(RG_DESC)[0]), name))) cnt[m.clientCode] = (cnt[m.clientCode] || 0) + 1; });
   const own = Object.entries(cnt).sort((a, b) => b[1] - a[1])[0]?.[0]; if (own) return own;
   const pc = (S.data?.meta || {}).pcodes || {}, k = clientKey(name);
   if (pc[k]) return pc[k].code;
   const hit = Object.values(pc).find(x => rgSame(x.name, name)); if (hit) return hit.code;
   const lead = live().find(m => m.clientCode && rgNames(m).length > 1 && rgSame(rgNames(m)[0], name));   // first-named client of a joint matter
   return lead ? lead.clientCode : '';
+}
+/* one-time clean-up (16.12.2026): the first automatic codes (v1.118, before the 2025 limit and the alias / bracket fix)
+   gave duplicates (Fatima @ Pammi, Deepak Mishra(SARFAESI) …), a co-accused you do not appear for (Pradeep), and codes in
+   old decided matters. Remove every such code given that day; real co-clients keep theirs. */
+function rgTidyCodes() {
+  const pc = (S.data.meta || {}).pcodes || {}; if (!Object.keys(pc).length) return 0;
+  const P = rgPersons(), bad = [];
+  for (const [k, v] of Object.entries(pc)) {
+    if (v.on !== '2026-12-16') continue;
+    const p = P.find(x => rgSame(x.name, v.name));
+    const other = (() => { const keep = S.data.meta.pcodes; S.data.meta.pcodes = {}; const c = p ? rgCodeOf(p.name) : ''; S.data.meta.pcodes = keep; return c; })();   // his own code, from his matters
+    if (!p || (other && other !== v.code)) bad.push([k, v, other]);
+  }
+  const oldUse = live().filter(m => !rgCurrent(m) && Object.values(pc).some(v => v.on === '2026-12-16' && v.code === m.clientCode) && (m.changes || []).some(c => /^Client code /.test(c.text || c.t || '') && String(c.text || c.t || '').includes(m.clientCode)));
+  if (!bad.length && !oldUse.length) return 0;
+  change(d => {
+    const q = Object.assign({}, d.meta.pcodes);
+    bad.forEach(([k, v, other]) => { delete q[k]; live().filter(m => m.clientCode === v.code).forEach(m => { logChange(m, 'Client code ' + v.code + ' removed (given by mistake)' + (other ? '; ' + v.name + ' keeps ' + other : '')); m.clientCode = other || ''; touch(m); }); });
+    oldUse.forEach(m => { const c = m.clientCode; if (!c) return; Object.keys(q).forEach(k => { if (q[k].code === c) delete q[k]; }); logChange(m, 'Client code ' + c + ' removed (old matter — codes only for pending matters and those decided from 2025)'); m.clientCode = ''; touch(m); });
+    d.meta.pcodes = q;
+  });
+  return bad.length + oldUse.length;
 }
 /* his instruction 16.12.2026: every client gets a code automatically — co-clients too (e.g. Gaurav Gupta) */
 function rgEnsureCodes() {
