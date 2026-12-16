@@ -54,7 +54,7 @@ function rgSame(a, b) {
    Party names are read from the matter's Petitioner side / Opposite side; your side is the one where your client's name
    appears. If neither side names him, only the Client field is used (nothing is guessed).
    B-1 = matters where he is your only client; B-2 = matters with more of your clients (each with his client code). */
-const RG_DESC = /\s*(?:,|\(|\bs\/o\b|\bd\/o\b|\bw\/o\b|\bson of\b|\bwife of\b|\bdaughter of\b|\bhusband of\b|\baged?\b|\bage about\b|\br\/o\b|\bresident\b|\bresiding\b|\bpresently\b|\bthrough\b|\bthru\b|\bproprietor\b|\bpartner\b|\bmanaging\b|\bpermanent\b|\bvillage\b|\bmohalla\b|\bhouse no\b)/i;
+const RG_DESC = /\s*(?:,|\(|\bs\/o\b|\bd\/o\b|\bw\/o\b|\bson of\b|\bwife of\b|\bdaughter of\b|\bhusband of\b|\baged?\b|\bage about\b|\br\/o\b|\bresident\b|\bresiding\b|\bpresently\b|\bthrough\b|\bthru\b|\bproprietor\b|\bpartner\b|\bmanaging\b|\bpermanent\b|\bvillage\b|\bmohalla\b|\bhouse no\b|\balias\b|\bat present\b|\btitled as\b|@)/i;
 const RG_FIRM = /\bm\/s\b|\bmessrs\b|\benterprises?\b|\btraders?\b|\bindustries\b|&\s*co\b|\bagenc(?:y|ies)\b|\bbuilders?\b|\bconstructions?\b|\bfirm\b|\bsons\b|\bstores?\b|\bassociates\b/i;
 const RG_CO = /\b(pvt|private\s+limited|limited|ltd|llp|society|trust|rwa|association|foundation|school|hospital)\b\.?/i;
 const RG_OFFICIAL = /\b(state|union of india|govt|government|police|s\.?\s?h\.?\s?o|station house|ministry|secretary|commissioner|collector|magistrate|superintendent|authority|nagar nigam|municipal|registrar|tribunal|court|department|inspector|officer|bank|insurance|c\.?b\.?i|enforcement|investigating)\b/i;
@@ -67,15 +67,19 @@ const rgIsName = (s, minWords = 1) => { s = rgTidy(s); const w = rgWords(s); ret
 /* "1. Anuj Gupta, Manish Singh, Rakesh Kumar Singh" / "2. M/s Maa Gayatri Enterprises through its proprietor Anuj Gupta, R/o …" → one entry per party */
 function rgEntries(text) {
   const out = [];
-  String(text || '').split(/\n|(?:^|\s)(?=\(?\d{1,2}[.)]\s)/).forEach(raw => {
-    let s = raw.replace(/^\s*\(?\d{1,2}[.)]\s*/, '').replace(/\s+/g, ' ').trim(); if (!s) return;
+  String(text || '').replace(/\((?:[^()]*\b(?:arrayed|accused|respondent|petitioner|applicant|opposite party|o\.\s?p)\b[^()]*)\)/gi, ' ')   // "(Arrayed as accused no. 2)"
+    .split(/\n|(?:^|(?<!\bno\.?)\s)(?=\(?\d{1,2}[.)]\s)/i).forEach(raw => {
+    let s = raw.replace(/^\s*\(?\d{1,2}[.)]\s*/, '').replace(/^\s*titled as\s+/i, '').replace(/\s+/g, ' ').trim(); if (!s) return;
+    // "State of U.P. (on the complaint of Vivek Kumar Gupta)": the complainant is a party too
+    const oc = s.match(/on the (?:complaint|report|information) of\s+(?:shri|sri|smt\.?|mr\.?)?\s*([A-Za-z][A-Za-z. ]{2,60}?)\s*(?:\)|,|$)/i);
+    if (oc && rgIsName(oc[1])) { out.push({ name: rgTidy(s.split(/\(|\bon the\b/i)[0]) }); out.push({ name: rgTidy(oc[1]), note: 'complainant' }); return; }
     const more = (s.match(/&\s*(?:\d+|two|three|four|five|six)?\s*(?:ors|others|anr|another)\.?/i) || [''])[0];
     s = s.replace(/&\s*(?:\d+|two|three|four|five|six)?\s*(?:ors|others|anr|another)\.?/ig, ' ').trim();
     let via = (s.match(/\b(?:through|thru\.?)\s+(?:its\s+|their\s+|the\s+)?(?:sole\s+|managing\s+)?(?:proprietor|proprietress|partner|director|owner|authori[sz]ed\s+(?:signatory|representative))?\s*(?:shri|sri|smt\.?|mr\.?|mrs\.?|dr\.?)?\s*([A-Za-z][A-Za-z.]*(?:\s+[A-Za-z][A-Za-z.]*){0,4})/i) || [])[1] || '';
     via = rgWords(via.split(RG_DESC)[0]).filter((w, i, a) => !(i === a.length - 1 && w.length === 1)).join(' ');
     if (!rgIsName(via)) via = '';
     const parts = s.split(/\s*(?:,|&|\band\b)\s*/i).map(x => x.trim()).filter(Boolean);
-    if (parts.length > 1 && parts.every(p => rgIsName(p, 2))) { parts.forEach(p => out.push({ name: rgTidy(p) })); if (more) out[out.length - 1].more = more; return; }
+    if (parts.length > 1 && parts.every(p => rgIsName(p, 2) || (rgKind(p) === 'official' && /^state\b|union of india/i.test(p))) && parts.some(p => rgIsName(p, 2))) { parts.forEach(p => out.push({ name: rgTidy(p) })); if (more) out[out.length - 1].more = more; return; }
     const name = rgTidy(s.split(RG_DESC)[0]);
     if (name) out.push({ name, via: rgTidy(via), more: more || '' });
   });
