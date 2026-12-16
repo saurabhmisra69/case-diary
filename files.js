@@ -651,6 +651,20 @@ function runOneTimeFixes() {
   if (!S.data || !S.account) return;
   const done = S.data.fixes || [];
   { const n = typeof clearClosedDates === 'function' ? clearClosedDates() : 0; if (n) toast('Next date and purpose removed from ' + n + ' decided / closed matter' + (n > 1 ? 's' : ''), 4500); }
+  // his check 16.12.2026: four party-name readings saved from the wrong pleading — put right once (only if still as read)
+  if (!done.includes('2026-12-16-party-restore')) {
+    const R = [
+      ['ld0m5yhk4g4dul', 'Ajay Kumar Baghel and another', 'Ajay Kumar Baghel\nVijay Kumar Baghel', 'State of U.P.\nAnuj Gupta', 'listing application read in place of the petition'],
+      ['mxahghyfeirabw', 'Nikhil Agnihotri', 'Supriya Agnihotri', 'Nikhil Agnihotri', 'the revision of case 54/2026 was read in place of this appeal'],
+      ['mvjxo0cn861utu', 'Smt. Kaneez Zainab Raza\nSmt. Tilat\nSadiq Raza\nJohn Raza', '', '', 'the discharge application of case 158576/2025 was read'],
+      ['ld9pap9tiujm0m', 'Smt. Kaneez Zainab Raza\nSmt. Tilat\nSadiq Raza\nJohn Raza', 'Kayam Abbas', 'Smt. Kaneez Zainab Raza\nSmt. Tilat\nSadiq Raza\nJohn Raza', 'complainant first, accused second']];
+    change(d => {
+      for (const [id, was, pet, opp, why] of R) { const m = find(id); if (!m || (m.pet || '') !== was) continue;
+        logChange(m, 'Party names put right (' + why + '): ' + (pet || '—').replace(/\n/g, '; ') + ' Versus ' + (opp || '—').replace(/\n/g, '; '));
+        m.pet = pet; m.opp = opp; touch(m); }
+      d.fixes = [...(d.fixes || []), '2026-12-16-party-restore'];
+    });
+  }
   if (!done.includes('2026-12-16-code-tidy') && typeof rgTidyCodes === 'function') {
     const n = rgTidyCodes(); change(d => { d.fixes = [...(d.fixes || []), '2026-12-16-code-tidy']; });
     if (n) toast('Removed ' + n + ' client code' + (n > 1 ? 's' : '') + ' given by mistake today', 5000);

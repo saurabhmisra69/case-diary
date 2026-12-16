@@ -132,7 +132,9 @@ function sheetReadFolders() {
           r.file = f.path ? f.path.replace(/^\//, '') : f.name; r.fsc = f.sc + (nums.own.some(x => cnHasNum(t.slice(0, 20000), x)) ? 15 : 0) + (cnHasClient(m, r) ? 10 : 0) - (r.short ? 10 : 0);
           if (!R || r.fsc > R.fsc) R = r; if (R.fsc >= 40) break; }
         const now = [m.pet, m.opp].map(x => rgEntries(x).map(e => baseKey(e.name)).join('|')).join('/');
-        if (R) { const got = [R.pet.join('\n'), R.opp.join('\n')].map(x => rgEntries(x).map(e => baseKey(e.name)).join('|')).join('/'); const fewer = rgEntries(R.pet.join('\n')).length + rgEntries(R.opp.join('\n')).length < rgEntries(m.pet).length + rgEntries(m.opp).length;
+        if (R) { const got = [R.pet.join('\n'), R.opp.join('\n')].map(x => rgEntries(x).map(e => baseKey(e.name)).join('|')).join('/'); const vague = x => x.filter(y => /\b(?:and|&)\s*(?:\d+\s*)?(?:others?|another|anr|ors)\b/i.test(y)).length;
+          const fewer = rgEntries(R.pet.join('\n')).length + rgEntries(R.opp.join('\n')).length < rgEntries(m.pet).length + rgEntries(m.opp).length
+            || (!!(m.pet || m.opp) && vague([...R.pet, ...R.opp]) > vague(String((m.pet || '') + '\n' + (m.opp || '')).split('\n')));   // "Ajay Kumar Baghel and another" in place of both names
           if (got !== now) res.push({ m, R, fewer, sure: cnHasClient(m, R) && !R.short && !fewer && (!shared || R.fsc >= 30) }); }
         else (read ? miss.noFile : miss.scanned).push({ m, files: tried });
       } finally { done++; say(); }
