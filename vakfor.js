@@ -25,7 +25,7 @@ function vkInitial(m, pet, opp, clients) {
   for (const p of P) {
     const k = vkKey(p.name), sv = saved && saved.find(x => vkKey(x.name) === k);
     const isClient = cl.some(c => rgSame(c, p.name) || (p.via && rgSame(c, p.via)));
-    st[k] = saved ? { on: !!sv, date: sv ? sv.date || '' : '', via: (sv && sv.via) || p.via || '', bill: sv ? !!sv.bill : isClient }
+    st[k] = saved ? { on: !!sv, nk: !!(sv && sv.nk), date: sv ? sv.date || '' : '', via: (sv && sv.via) || p.via || '', bill: sv ? !!sv.bill : isClient }
       : { on: p.side === guessSide && p.kind !== 'official', date: m.vakDate || '', via: p.via || rgFirmOwner(p.name) || '', bill: isClient };
   }
   return st;
@@ -41,7 +41,8 @@ function vkMount(host, m, get) {
     const row = (p, i) => { const k = vkKey(p.name), s = st[k];
       return `<div class="vk-row${s.on ? ' on' : ''}" data-k="${esc(k)}">
         <label class="vk-t"><input type="checkbox" data-vk="on" ${s.on ? 'checked' : ''} ${p.kind === 'official' ? 'disabled' : ''}><span><b>${esc(p.name)}</b><small>${p.side === 'a' ? 'Petitioner side' : 'Opposite side'}${p.kind === 'official' ? ' · State / office' : ''}</small></span></label>
-        ${s.on ? `<div class="vk-x"><label>Vakalatnama filed on <input type="date" class="in" data-vk="date" value="${esc(s.date || '')}" max="${todayIso()}"></label>
+        ${s.on ? `<div class="vk-x">${s.nk ? '' : `<label>Vakalatnama filed on <input type="date" class="in" data-vk="date" value="${esc(s.date || '')}" max="${todayIso()}"></label>`}
+          <label class="vk-b"><input type="checkbox" data-vk="nk" ${s.nk ? 'checked' : ''}> Date not known</label>
           ${p.kind === 'firm' ? `<label>Proprietor / partner <input class="in" data-vk="via" value="${esc(s.via || '')}" placeholder="name of the proprietor / partner"></label>` : ''}
           <label class="vk-b"><input type="checkbox" data-vk="bill" ${s.bill ? 'checked' : ''}> Deal with / bill</label></div>` : ''}</div>`; };
     host.innerHTML = `<span class="lbl" style="display:block;margin-bottom:4px">Vakalatnama filed on behalf of</span>
@@ -52,19 +53,23 @@ function vkMount(host, m, get) {
     const el = e.target.closest('[data-vk]'), r = e.target.closest('.vk-row'); if (!el || !r) return;
     const s = host._vk[r.dataset.k], w = el.dataset.vk;
     if (w === 'on') { s.on = el.checked; if (s.on && !s.date) s.date = (Object.values(host._vk).find(x => x.on && x.date) || {}).date || m.vakDate || ''; draw(); }
-    else if (w === 'bill') s.bill = el.checked; else s[w] = el.value.trim();
+    else if (w === 'bill') s.bill = el.checked;
+    else if (w === 'nk') { s.nk = el.checked; if (s.nk) s.date = ''; draw(); }
+    else s[w] = el.value.trim();
   };
   host._vkDraw = draw; draw(); return host;
 }
 /* what was ticked: { vak:[…], bill:'A & B' } — null if the box was not shown */
 function vkCollect(host) {
   if (!host || !host._vk || !host._vkP) return null;
-  const vak = host._vkP.filter(p => (host._vk[vkKey(p.name)] || {}).on).map(p => { const s = host._vk[vkKey(p.name)]; return { name: p.name, via: p.kind === 'firm' ? (s.via || '') : '', date: s.date || '', bill: !!s.bill }; });
+  const vak = host._vkP.filter(p => (host._vk[vkKey(p.name)] || {}).on).map(p => { const s = host._vk[vkKey(p.name)]; return Object.assign({ name: p.name, via: p.kind === 'firm' ? (s.via || '') : '', date: s.nk ? '' : (s.date || ''), bill: !!s.bill }, s.nk ? { nk: true } : {}); });
   const billNames = host._vkP.filter(p => (host._vk[vkKey(p.name)] || {}).bill && (host._vk[vkKey(p.name)] || {}).on).map(p => { const s = host._vk[vkKey(p.name)]; return p.kind === 'firm' && s.via ? s.via : p.name; });
   return { vak, bill: billNames.length ? billNames.join(' & ') : '' };
 }
-const vkSig = v => JSON.stringify((v || []).map(x => [vkKey(x.name), x.via || '', x.date || '', !!x.bill]));
-const vkLine = v => (v || []).map((x, i, a) => (a.length > 1 ? (i + 1) + '. ' : '') + x.name + (x.via ? ' (through ' + x.via + ')' : '') + (x.date ? ' – ' + dmy(x.date) : '')).join('\n');
+const vkSig = v => JSON.stringify((v || []).map(x => [vkKey(x.name), x.via || '', x.date || '', !!x.bill, !!x.nk]));
+/* "1. Anil Nigam (C010-AN) – 02.03.2026"; codes shown when asked (matter page) */
+const vkWho = x => rgKind(x.name) === 'firm' ? (x.via || rgFirmOwner(x.name) || x.name) : x.name;
+const vkLine = (v, codes) => (v || []).map((x, i, a) => (a.length > 1 ? (i + 1) + '. ' : '') + x.name + (x.via ? ' (through ' + x.via + ')' : '') + (codes ? ' (' + (rgCodeOf(vkWho(x)) || 'code to come') + ')' : '') + (x.date ? ' – ' + dmy(x.date) : x.nk ? ' – date not known' : ' – date not entered')).join('\n');
 /* apply to a matter, inside change() */
 function vkApply(m, R) {
   if (!R) return;

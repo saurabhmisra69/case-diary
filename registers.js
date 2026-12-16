@@ -191,10 +191,13 @@ const rgStatus = m => !isOpen(m) ? (m.status === 'Decided' ? 'Decided' + (m.outc
 
 /* vakalatnama dates: one date, or each date with the parties it was filed for */
 function rgVakCell(m) {
-  const v = (m.vak || []).filter(x => x.date);
+  const V = m.vak || [], v = V.filter(x => x.date), nk = V.filter(x => !x.date && x.nk);
   const ds = [...new Set(v.map(x => x.date))].sort();
-  if (ds.length > 1) return ds.map(d => dmy(d) + ' – ' + v.filter(x => x.date === d).map(x => x.name).join(', ')).join('\n');
-  return ds[0] ? dmy(ds[0]) : m.vakDate ? dmy(m.vakDate) : RG_TE;
+  const first = [...rgHearDates(m), m.lastDate].filter(Boolean).sort()[0];
+  const nkTxt = 'Date not known' + (first ? ' – on record by ' + dmy(first) : '');
+  const out = ds.length > 1 || (ds.length && nk.length) ? ds.map(d => dmy(d) + ' – ' + v.filter(x => x.date === d).map(x => x.name).join(', ')) : ds.map(dmy);
+  if (nk.length) out.push(nkTxt + (out.length ? ' – ' + nk.map(x => x.name).join(', ') : ''));
+  return out.length ? out.join('\n') : m.vakDate ? dmy(m.vakDate) : RG_TE;
 }
 /* ---------- A. Practice register ---------- */
 function rgPractice(onlyYear) {
@@ -352,8 +355,8 @@ function sheetCop() {
 function regSection(m) {
   if (m.forum === 'Advisory') return '';
   const ps = rgProofs(m).sort((a, b) => (a.date || '').localeCompare(b.date || ''));
-  return `<section class="card"><div class="h2" style="margin-bottom:6px"><h2>Practice register</h2><span class="sub"><button class="linkbtn" data-act="regedit" data-id="${m.id}">${m.vakDate || ps.length ? 'Edit' : '+ Add'}</button></span></div>
-    <div class="kv">${(m.vak || []).length ? `<span>Vakalatnama for</span><b>${esc(vkLine(m.vak)).replace(/\n/g, '<br>')}</b>` : `<span>Vakalatnama filed on</span><b>${m.vakDate ? dmy(m.vakDate) : '<i style="color:var(--red-ink);font-weight:600">not entered</i>'}</b>${m.pet || m.opp ? '<span>Filed for</span><b><i style="color:var(--red-ink);font-weight:600">not ticked</i></b>' : ''}`}<span>Certified copies / order sheets</span><b>${ps.length ? ps.map(p => esc((p.kind || 'Certified copy') + (p.date ? ' ' + dmy(p.date) : '') + (p.note ? ' – ' + p.note : ''))).join('<br>') : '<i style="color:var(--muted);font-weight:600">none recorded</i>'}</b></div></section>`;
+  return `<section class="card"><div class="h2" style="margin-bottom:6px"><h2>Practice register</h2><span class="sub"><button class="linkbtn" data-act="regedit" data-id="${m.id}">${m.vakDate || ps.length || (m.vak || []).length ? 'Edit' : '+ Add'}</button></span></div>
+    <div class="kv">${(m.vak || []).length ? `<span>Vakalatnama for</span><b>${esc(vkLine(m.vak, true)).replace(/\n/g, '<br>')}</b>` : `<span>Vakalatnama filed on</span><b>${m.vakDate ? dmy(m.vakDate) : '<i style="color:var(--red-ink);font-weight:600">not entered</i>'}</b>${m.pet || m.opp ? '<span>Filed for</span><b><i style="color:var(--red-ink);font-weight:600">not ticked</i></b>' : ''}`}<span>Certified copies / order sheets</span><b>${ps.length ? ps.map(p => esc((p.kind || 'Certified copy') + (p.date ? ' ' + dmy(p.date) : '') + (p.note ? ' – ' + p.note : ''))).join('<br>') : '<i style="color:var(--muted);font-weight:600">none recorded</i>'}</b></div></section>`;
 }
 function sheetRegEdit(m) {
   const ps = rgProofs(m).sort((a, b) => (a.date || '').localeCompare(b.date || ''));
