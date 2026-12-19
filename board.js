@@ -36,11 +36,16 @@ function boardBanner() {
     <span class="bd-go">Court-wise list · send to juniors · all their matters · print ›</span></button>`;
 }
 
-function sheetBoard() {
-  const day = bdDay(), ms = bdMatters(day), groups = bdGroups(ms), J = typeof juniors === 'function' ? juniors() : [];
+/* any day's board: today's (his request 19.12.2026 — send today's list to juniors) or the next court day's */
+function sheetBoard(day0) {
+  const day = day0 || bdDay(), ms = bdMatters(day), groups = bdGroups(ms), J = typeof juniors === 'function' ? juniors() : [];
   const opts = w => `<option value="self" ${w === 'self' ? 'selected' : ''}>Self</option>${J.map(j => `<option value="${j.id}" ${w === j.id ? 'selected' : ''}>${esc(jShort(j))}</option>`).join('')}`;
   const byJ = J.map(j => ({ j, n: ms.filter(m => bdWho(m, day) === j.id).length })).filter(x => x.n);
-  openSheet(`<div class="s-head"><div><small>Court-wise · ${ms.length} matter${ms.length === 1 ? '' : 's'}</small><h1>${esc(bdDayLabel(day))}</h1></div><button class="x" data-act="close" aria-label="Close">${I.x}</button></div>
+  const t = todayIso(), nx = bdDay(), nT = bdMatters(t).length, nN = bdMatters(nx).length;
+  openSheet(`<div class="s-head"><div><small>${day === t ? "Today's board" : 'Board'} · court-wise · ${ms.length} matter${ms.length === 1 ? '' : 's'}</small><h1>${esc(bdDayLabel(day))}</h1></div><button class="x" data-act="close" aria-label="Close">${I.x}</button></div>
+    <div class="chips" style="margin:-4px 0 12px;display:flex;gap:8px;flex-wrap:wrap">
+      <button class="chip${day === t ? ' on' : ''}" data-bdday="${t}">Today · ${esc(dmy(t))} (${nT})</button>
+      <button class="chip${day === nx ? ' on' : ''}" data-bdday="${nx}">${esc(DOWL[parseIso(nx).getDay()])} · ${esc(dmy(nx))} (${nN})</button></div>
     ${ms.length ? `<div class="grp" style="gap:8px">${byJ.map(x => `<button class="act wa" data-bd="send" data-j="${x.j.id}" style="min-height:46px" ${typeof jWa === 'function' && phoneDigits(jWa(x.j)) ? '' : 'disabled title="Add the junior\'s mobile under Juniors & tasks"'}>${I.wa}Send ${esc(jShort(x.j))} the list (${x.n})</button>`).join('')}
       <button class="act blue" data-bd="print" style="min-height:46px">🖨 Print the board (legal)</button></div>` : ''}
     ${groups.map(([court, list]) => `<div class="bd-court"><span class="court-tag" style="background:${forumOf(list[0]).soft};color:${forumOf(list[0]).ink}">${esc(court)} · ${list.length}</span>
@@ -51,8 +56,9 @@ function sheetBoard() {
     ${bdAllSection(J)}`);
   const root = $('#sheet-root');
   root.onchange = e => { const id = e.target.dataset.bdw; if (!id) return; const m = find(id); if (!m) return; const v = e.target.value;
-    change(() => { m.boardWho = v === (m.allot || 'self') ? null : { date: day, who: v }; touch(m); }); sheetBoard(); };
+    change(() => { m.boardWho = v === (m.allot || 'self') ? null : { date: day, who: v }; touch(m); }); sheetBoard(day); };
   root.onclick = e => {
+    const dd = e.target.closest('[data-bdday]'); if (dd) return sheetBoard(dd.dataset.bdday);
     const b = e.target.closest('[data-bd]'); if (!b) return;
     if (b.dataset.bd === 'print') return bdPrint(day);
     if (b.dataset.bd === 'all') { const j = J.find(x => x.id === b.dataset.j); if (!j) return; const list = bdAllOf(j);
@@ -110,4 +116,4 @@ function bdPrint(day) {
   w.document.close();
 }
 
-document.addEventListener('click', e => { if (e.target.closest('[data-act="board"]')) { e.stopPropagation(); sheetBoard(); } }, true);
+document.addEventListener('click', e => { const b = e.target.closest('[data-act="board"]'); if (b) { e.stopPropagation(); sheetBoard(b.dataset.day || ''); } }, true);
