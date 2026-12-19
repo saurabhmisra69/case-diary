@@ -3,7 +3,7 @@
 'use strict';
 (function () {
   // Version shown on the cover and on More: read live from sw.js (its CACHE name, e.g. case-diary-v1.114.0) so it always matches what is running.
-  const VERSION = '1.122.2', UPDATED = '16.12.2026';
+  const VERSION = '1.122.2', UPDATED = '19.12.2026';
   window.SM_VERSION = VERSION; window.SM_UPDATED = UPDATED;
   if (window.fetch) fetch('sw.js', { cache: 'no-cache' }).then(r => r.ok ? r.text() : '').then(t => {
     const m = /case-diary-v([\d.]+)/.exec(t || ''); if (!m) return;
