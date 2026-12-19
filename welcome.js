@@ -3,7 +3,7 @@
 'use strict';
 (function () {
   // Version shown on the cover and on More: read live from sw.js (its CACHE name, e.g. case-diary-v1.114.0) so it always matches what is running.
-  const VERSION = '1.122.1', UPDATED = '16.12.2026';
+  const VERSION = '1.122.2', UPDATED = '16.12.2026';
   window.SM_VERSION = VERSION; window.SM_UPDATED = UPDATED;
   if (window.fetch) fetch('sw.js', { cache: 'no-cache' }).then(r => r.ok ? r.text() : '').then(t => {
     const m = /case-diary-v([\d.]+)/.exec(t || ''); if (!m) return;
@@ -15,7 +15,7 @@
   if (navigator.webdriver && !/[?&]welcome\b/.test(q)) return;   // automated checks only
   // Release count: one release per published update. RELEASES is the count at this update; when online the
   // app reads the live count from GitHub, so the cover page stays current without a manual edit.
-  const RELEASES = 225;
+  const RELEASES = 226;
   let rel = RELEASES;
   // Modules and lines are counted afresh from the app's own files every time it opens, so the cover keeps up with every update.
   // FEATURES is the list read out below; it is updated with each new feature (see CLAUDE.md in the repository).
@@ -37,12 +37,13 @@
       <h1 class="wc-title">SM&nbsp;Chambers</h1>
       <p class="wc-firm">Saurabh Misra &amp; Associates – Chambers</p>
       <p class="wc-suite">A Comprehensive Litigation Management Suite</p>
+      <p class="wc-stats">It runs on <em><span id="wc-mod">${mod}</span> program modules</em> and about <em><span id="wc-lines">${fmt(lines)}</span> dense lines</em> of code (roughly <span id="wc-ord">${ord(lines)}</span> ordinary lines), refined over <em><span id="wc-rel">${rel}</span> releases</em>.</p>
       <div class="wc-rule"><span></span><b>◆</b><span></span></div>
       <p class="wc-special">Specially designed, developed and customised<br>for <b>Saurabh Misra, Advocate</b></p>
       <p class="wc-court"><span>High Court of Judicature at Allahabad</span><i class="wc-sep"> · </i><span>Lucknow Bench</span></p>
       <p class="wc-by">by <b>Harsh Mishra</b> <span>(Senior Software Engineer)</span></p>
       <p class="wc-ver">Version <b id="wc-ver">${window.SM_VERSION}</b> · updated <span id="wc-upd">${UPDATED}</span></p>
-      <p class="wc-about">SM Chambers is the complete litigation management system of Saurabh Misra &amp; Associates, covering every matter from the first consultation and engagement to filing, hearings, decision and further action. It works with OneDrive, where every matter has its own case folder, and gives one-tap access to Supreme Today's vast legal database and the Bare Acts. Dates, fees, juniors, court registers and client files are kept in one place, on phone and computer alike, and the whole system is supported by Claude, one of the most powerful AI systems. It runs on <em><span id="wc-mod">${mod}</span> program modules</em> and about <em><span id="wc-lines">${fmt(lines)}</span> dense lines</em> of code (roughly <span id="wc-ord">${ord(lines)}</span> ordinary lines), refined over <em><span id="wc-rel">${rel}</span> releases</em>.</p>
+      <p class="wc-about">SM Chambers is the complete litigation management system of Saurabh Misra &amp; Associates, covering every matter from the first consultation and engagement to filing, hearings, decision and further action. It works with OneDrive, where every matter has its own case folder, and gives one-tap access to Supreme Today's vast legal database and the Bare Acts. Dates, fees, juniors, court registers and client files are kept in one place, on phone and computer alike, and the whole system is supported by Claude, one of the most powerful AI systems.</p>
       <p class="wc-tap"><span class="wc-pc">Click anywhere to enter</span><span class="wc-ph">Tap anywhere to enter</span></p>
     </div>
   </div>`;
