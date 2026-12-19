@@ -392,8 +392,7 @@ html.welcoming,html.welcoming body{overflow:hidden}
   background:radial-gradient(ellipse at 50% 35%,#13305E 0%,#0A1F42 45%,#051329 100%);display:flex;align-items:center;justify-content:center;
   padding:max(28px,env(safe-area-inset-top)) 22px max(28px,env(safe-area-inset-bottom));transition:opacity .55s ease,transform .55s ease}
 #welcome.wc-out{opacity:0;transform:scale(1.03);pointer-events:none}
-#welcome::before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.08;
-  background:repeating-linear-gradient(45deg,#D4AF37 0 1px,transparent 1px 14px),repeating-linear-gradient(-45deg,#D4AF37 0 1px,transparent 1px 14px)}
+/* background criss-cross lines removed (19.12.2026, his request) */
 :root{--wc-metal:linear-gradient(135deg,#6e5212 0%,#b8862b 12%,#f6dc8a 24%,#fff6d0 31%,#d9b24c 40%,#8f6a1c 52%,#c99d36 63%,#fbe7a6 74%,#fffaf0 79%,#d4a640 88%,#7a5a14 100%);
   --wc-metal-h:linear-gradient(90deg,transparent 0%,#7a5a14 8%,#c99d36 22%,#fbe7a6 38%,#fffaf0 50%,#fbe7a6 62%,#c99d36 78%,#7a5a14 92%,transparent 100%);
   --wc-metal-text:linear-gradient(180deg,#fff6d0 0%,#f6dc8a 28%,#d4a640 52%,#9c7424 66%,#e9c766 82%,#fff0b8 100%)}
@@ -427,7 +426,7 @@ html.welcoming,html.welcoming body{overflow:hidden}
 .wc-rule b{display:inline-block;background:linear-gradient(135deg,#fffaf0 0%,#f6dc8a 30%,#b8862b 55%,#fbe7a6 80%,#fff6d0 100%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(0 0 4px rgba(240,200,100,.6))}
 @keyframes wcSheen{0%,100%{background-position:100% 0}50%{background-position:0 0}}
 /* metallic gold lettering */
-.wc-special b,.wc-by b,.wc-stats em{background:var(--wc-metal-text);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(0 1px 1px rgba(0,0,0,.35))}
+.wc-special b,.wc-by b,.wc-stats em{color:#F3D57A;-webkit-text-fill-color:#F3D57A;text-shadow:0 0 6px rgba(240,200,100,.25)}   /* plain bright gold, no shading (his request) */
 .wc-special{margin:2px 0 0;font-family:"Cormorant Garamond","Source Serif 4",Georgia,serif;font-style:italic;font-weight:500;font-size:clamp(18px,4.8vw,25px);line-height:1.3;color:#F7EBC8;animation-delay:.65s}
 .wc-special b{font-weight:700;color:#F0CF6A;font-style:italic}
 .wc-court{margin:0;font-family:"IBM Plex Sans",sans-serif;font-size:clamp(10.5px,2.6vw,12.5px);letter-spacing:.14em;text-transform:uppercase;color:#C9B37A;animation-delay:.8s}
