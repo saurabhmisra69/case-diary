@@ -676,11 +676,6 @@ function runOneTimeFixes() {
       if (code('smt kaneez zainab raza')) {
         setAliases(d, 'John Naqvi', aliasesOf('John Naqvi').filter(x => !/^(smt\.?\s+)?kaneez zainab/i.test(x)));
         setAliases(d, 'Smt. Kaneez Zainab Raza', [...aliasesOf('Smt. Kaneez Zainab Raza'), 'Kaneez Zainab Naqvi', 'Smt. Kaneez Zainab Naqvi']);
-        const m = find('mvjxo0cn861utu'), c = code('smt kaneez zainab raza');
-        if (m && baseKey(m.clients) === 'john naqvi' && /kaneez zainab naqvi/i.test(m.pet || '') && !(m.letters || []).length) {
-          logChange(m, 'Client: ' + m.clients + ' → Smt. Kaneez Zainab Raza (also known as Kaneez Zainab Naqvi; vakalatnama is on her behalf); Client code: ' + (m.clientCode || '—') + ' → ' + c);
-          m.clients = 'Smt. Kaneez Zainab Raza'; m.clientCode = c; touch(m);
-        }
       }
       if (code('veer bala')) {
         const old = code('smt veerbala'), keep = code('veer bala');
@@ -689,6 +684,20 @@ function runOneTimeFixes() {
         live().filter(m => (old && m.clientCode === old) || /veer ?bala/i.test((m.pet || '') + (m.opp || ''))).forEach(m => { if (m.clientCode === old) m.clientCode = keep; logChange(m, 'Veer Bala and Smt. Veerbala are one client: code ' + keep + (old ? ' (' + old + ' no longer used)' : '')); touch(m); });
       }
       d.fixes = [...(d.fixes || []), '2026-12-22-same-persons'];
+    });
+  }
+  // his instruction 22.12.2026: in 2024/13 the vakalatnama is for Kaneez Zainab Naqvi, but John Naqvi is the one billed
+  if (!done.includes('2026-12-22-john-billed')) {
+    change(d => {
+      const m = find('mvjxo0cn861utu');
+      if (m && ['john naqvi', 'smt kaneez zainab raza', 'kaneez zainab naqvi'].includes(baseKey(m.clients))) {
+        const c = codeOfClient('John Naqvi', m.id), was = m.clients, wc = m.clientCode; let ch = false;
+        if (baseKey(was) !== 'john naqvi') { m.clients = 'John Naqvi'; ch = true; }
+        if (c && wc !== c && !(m.letters || []).length) { m.clientCode = c; ch = true; }
+        (m.vak || []).forEach(v => { if (/^(smt\.?\s+)?kaneez/i.test(v.name) && v.bill) { v.bill = false; ch = true; } });
+        if (ch) { logChange(m, 'Billed to John Naqvi' + (m.clientCode ? ' (' + m.clientCode + ')' : '') + '; vakalatnama on behalf of Kaneez Zainab Naqvi' + (was !== m.clients ? '; Client: ' + was + ' → John Naqvi' : '')); touch(m); }
+      }
+      d.fixes = [...(d.fixes || []), '2026-12-22-john-billed'];
     });
   }
   { // his instruction 16.12.2026: client codes built automatically for every client, co-clients included
