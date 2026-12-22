@@ -44,10 +44,22 @@ const rgNames = m => String((m && m.clients !== undefined ? m.clients : m) || ''
 const rgTok = n => String(n || '').toLowerCase().replace(/\b(dr|smt|shri|sri|sh|mr|mrs|ms|km|late)\.?\s+/g, '').replace(/[^a-z ]/g, ' ').split(/\s+/).filter(Boolean);
 /* "Fatima @ Pammi", "Deepak Mishra(SARFAESI)", "Vikas Refrigeration (Irfan Ahmad)" → the name before the alias / bracket */
 const rgCore = n => String(n || '').split(/\(|@|\s+(?:alias|aka|urf|a\.k\.a\.?)\s+/i)[0].replace(/\s+/g, ' ').trim();
+/* "Vikas Refrigeration (Irfan Ahmad)": the proprietor written in brackets after the firm in the Client field */
+const rgInBracket = c => { const x = String(c || '').match(/^(.*?)\(([^()]+)\)\s*$/); return x && rgIsName(x[2], 2) && !RG_ROLEW.test(x[2]) ? rgTidy(x[2]) : ''; };
+/* the code a name already carries as the sole client of a matter (exact name) — two such names with different codes are two
+   different clients: Dr. Rakesh Singh (C006-DRRS) is not Rakesh Kumar Singh (C008-RKS) */
+let _rgOwn = null, _rgOwnAt = 0, _rgOwnD = null;
+function rgOwnCode(name) {
+  const t = Date.now(); if (_rgOwnD !== S.data || t - _rgOwnAt > 800) { _rgOwn = {}; _rgOwnAt = t; _rgOwnD = S.data; live().forEach(m => { if (m.clientCode && rgNames(m).length === 1) _rgOwn[clientKey(m.clients)] = m.clientCode; }); }
+  return _rgOwn[clientKey(name)] || '';
+}
+const rgDr = n => /^\s*dr\b/i.test(String(n || ''));
 function rgSame(a, b) {
   if (!a || !b) return false; if (clientKey(a) === clientKey(b)) return true;
   const ca = rgCore(a), cb = rgCore(b); if (ca && cb && clientKey(ca) === clientKey(cb)) return true;
   const x = rgTok(ca), y = rgTok(cb); if (x.length < 2 || y.length < 2) return false;
+  const oa = rgOwnCode(a), ob = rgOwnCode(b); if (oa && ob && oa !== ob) return false;
+  if (rgDr(a) !== rgDr(b) && x.join(' ') !== y.join(' ')) return false;   // "Dr. Rakesh Singh" / "Rakesh Kumar Singh"
   const [s, l] = x.length <= y.length ? [x, y] : [y, x]; if (s.length < l.length && s.every((w, i) => w === l[i])) return true;   // "Vipin Kumar" = "Vipin Kumar Baliyan"
   return x[0] === y[0] && x[x.length - 1] === y[y.length - 1];
 }
@@ -58,13 +70,13 @@ function rgSame(a, b) {
    Party names are read from the matter's Petitioner side / Opposite side; your side is the one where your client's name
    appears. If neither side names him, only the Client field is used (nothing is guessed).
    B-1 = matters where he is your only client; B-2 = matters with more of your clients (each with his client code). */
-const RG_DESC = /\s*(?:,|\(|\bs\/o\b|\bd\/o\b|\bw\/o\b|\bson of\b|\bwife of\b|\bdaughter of\b|\bhusband of\b|\baged?\b|\bage about\b|\br\/o\b|\bresident\b|\bresiding\b|\bpresently\b|\bthrough\b|\bthru\b|\bproprietor\b|\bpartner\b|\bmanaging\b|\bpermanent\b|\bvillage\b|\bmohalla\b|\bhouse no\b|\balias\b|\bat present\b|\btitled as\b|@)/i;
+const RG_DESC = /\s*(?:,|\(|\bs\/o\b|\bd\/o\b|\bw\/o\b|\bson of\b|\bwife of\b|\bdaughter of\b|\bhusband of\b|\baged?\b|\bage about\b|\br\/o\b|\bresident\b|\bresiding\b|\bpresently\b|\bthrough\b|\bthru\b|\bproprietor\b|\bpartner\b|\bdirector\b|\bhaving\s+(?:its|their|his)\b|\bflat\s*no\b|\bregistered office\b|\bmanaging\b|\bpermanent\b|\bvillage\b|\bmohalla\b|\bhouse no\b|\balias\b|\bat present\b|\btitled as\b|@)/i;
 const RG_FIRM = /\bm\/s\b|\bmessrs\b|\benterprises?\b|\btraders?\b|\bindustries\b|&\s*co\b|\bagenc(?:y|ies)\b|\bbuilders?\b|\bconstructions?\b|\bfirm\b|\bsons\b|\bstores?\b|\bassociates\b/i;
 const RG_CO = /\b(pvt|private\s+limited|limited|ltd|llp|society|trust|rwa|association|foundation|school|hospital)\b\.?/i;
 const RG_OFFICIAL = /\b(state|union of india|govt|government|police|s\.?\s?h\.?\s?o|station house|ministry|secretary|commissioner|collector|magistrate|superintendent|authority|nagar nigam|municipal|registrar|tribunal|court|department|inspector|officer|bank|insurance|c\.?b\.?i|enforcement|investigating)\b/i;
 const RG_NOTNAME = /\b(application|petition|revision|complaint|appeal|section|versus|hon'?ble|bench|judicature|crime|case|no|u|cr\.?p\.?c|bnss|ipc|bns|district|lucknow|allahabad|police|station)\b/i;
 const RG_ROLEW = /\b(petitioners?|applicants?|appellants?|revisionists?|complainants?|plaintiffs?|claimants?|opposite|party|parties|respondents?|accused|defendants?|informant|victim|side|for|op|ops|state|caveator|objector|decree|holder|debtor|guardian)\b/i;
-const rgTidy = s => { s = String(s || '').replace(/\s+/g, ' ').replace(/^[\s.,:;–—-]+|[\s,:;–—-]+$|\.{2,}$/g, '').trim(); if (s && s === s.toUpperCase() && /[A-Z]{3}/.test(s)) s = s.toLowerCase().replace(/\b([a-z])/g, c => c.toUpperCase()).replace(/\bM\/S\b/i, 'M/s'); return s; };
+const rgTidy = s => { s = String(s || '').replace(/\s+/g, ' ').replace(/^[\s.,:;–—-]+|[\s,:;–—-]+$|\.{2,}$/g, '').trim(); if (s && s === s.toUpperCase() && /[A-Z]{3}/.test(s) && !/^[A-Z.]{2,5}$/.test(s)) s = s.toLowerCase().replace(/\b([a-z])/g, c => c.toUpperCase()).replace(/\bM\/S\b/i, 'M/s'); return s; };
 const rgWords = s => String(s || '').split(/\s+/).filter(Boolean);
 /* a person's name: letters only, 1 to 6 words, not a heading or an office */
 const rgIsName = (s, minWords = 1) => { s = rgTidy(s); const w = rgWords(s); return w.length >= minWords && w.length <= 6 && /^[A-Za-z. '’-]+$/.test(s) && /[A-Za-z]{3}/.test(s) && !RG_OFFICIAL.test(s) && !RG_NOTNAME.test(s) && !/^(anr|ors|others|another|the)\.?$/i.test(s); };
@@ -103,6 +115,7 @@ function rgFirmOwner(firm) {   // the proprietor / partner of a firm, from any m
   const k = baseKey(String(firm).replace(/\bm\/s\b|\bmessrs\b/i, ''));
   const fo = (S.data?.meta || {}).firmOwner || {}; if (fo[k]) return fo[k];
   for (const m of live()) for (const v of m.vak || []) if (v.via && baseKey(v.name.replace(/\bm\/s\b|\bmessrs\b/i, '')) === k) return v.via;
+  for (const m of live()) { const o = rgInBracket(m.clients); if (o && baseKey(rgCore(m.clients).replace(/\bm\/s\b|\bmessrs\b/i, '')) === k) return o; }
   for (const m of live()) { const P = typeof partiesOf === 'function' ? partiesOf(m) : { a: '', b: '' };
     for (const e of rgEntries(P.a + '\n' + P.b + '\n' + (m.clients || ''))) if (e.via && rgKind(e.name) === 'firm' && baseKey(e.name.replace(/\bm\/s\b|\bmessrs\b/i, '')) === k) return e.via; }
   return '';
@@ -149,12 +162,14 @@ function rgPersons() {
       if (!p.ms.includes(m)) p.ms.push(m);
     });
   }
+  // one person found under two names (an "also known as" name, or "John Raza Naqvi" / "John Naqvi") → one entry
+  for (let i = 0; i < P.length; i++) for (let j = P.length - 1; j > i; j--) if (rgSame(P[i].name, P[j].name)) { if (P[j].fromField && !P[i].fromField) { P[i].name = P[j].name; P[i].fromField = true; } P[j].ms.forEach(m => { if (!P[i].ms.includes(m)) P[i].ms.push(m); }); P.splice(j, 1); }
   P.forEach(p => p.key = clientKey(p.name));
   return P.sort((a, b) => a.name.localeCompare(b.name));
 }
 function rgCodeOf(name) {   // a client's code: his own matters first, then the codes given to co-clients
   const cnt = {};
-  live().forEach(m => { if (m.clientCode && rgNames(m).length <= 1 && (rgSame(m.clients, name) || rgSame(rgTidy(rgCore(rgNames(m)[0] || '').split(RG_DESC)[0]), name))) cnt[m.clientCode] = (cnt[m.clientCode] || 0) + 1; });
+  live().forEach(m => { if (m.clientCode && rgNames(m).length <= 1 && (rgSame(m.clients, name) || rgSame(rgInBracket(m.clients), name) || rgSame(rgTidy(rgCore(rgNames(m)[0] || '').split(RG_DESC)[0]), name))) cnt[m.clientCode] = (cnt[m.clientCode] || 0) + 1; });
   const own = Object.entries(cnt).sort((a, b) => b[1] - a[1])[0]?.[0]; if (own) return own;
   const pc = (S.data?.meta || {}).pcodes || {}, k = clientKey(name);
   if (pc[k]) return pc[k].code;
@@ -209,7 +224,10 @@ function rgEnsureCodes() {
 const rgRole = m => {
   let r = String(m.side || '').trim().replace(/^\(\s*([^()]*)\s*\)$/, '$1').trim(); if (!r) return '';
   if (rgNames(r).every(n => rgIsName(n) && !RG_ROLEW.test(n))) { const sd = rgOurSide(m).s; r = sd === 'b' ? 'Opposite party side' : sd === 'a' ? 'Petitioner / applicant side' : ''; if (!r) return ''; }
-  return 'as ' + r;
+  // "Accused (Piyush Sarin)", "First Informant Vivek Gupta" → the role alone; the name is already shown
+  rgPeople(m).concat(rgNames(m)).forEach(n => { const e = n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); r = r.replace(new RegExp('\\(\\s*' + e + '\\s*\\)|\\b' + e + '\\s*$', 'i'), '').trim(); });
+  r = r.replace(/\(\s*\)/g, '').replace(/[\s,–-]+$/, '').replace(/^applicant's$/i, 'Applicant').trim();
+  return r ? 'as ' + r : '';
 };
 /* self: the client whose file this is — his code is in the heading, so it is not repeated (his instruction 16.12.2026) */
 function rgAppearing(m, self) {
@@ -310,10 +328,10 @@ async function rgDocx(name, html) {
   const kids = [P(R('SAURABH MISRA, ADVOCATE', { bold: true, size: 30 }), { alignment: D.AlignmentType.CENTER }),
     P(R('Enrolment No. ' + ADV.enrol + '  |  COP No. ' + RG_COP().no + '  |  AOR No. ' + ADV.aor + '/2012, High Court, Lucknow Bench', { size: 19 }), { alignment: D.AlignmentType.CENTER, spacing: { after: 120 } })];
   for (const el of box.children) {
-    if (el.tagName === 'H2') kids.push(P(R(el.textContent, { bold: true, size: 23 }), { spacing: { before: 200, after: 80 } }));
+    if (el.tagName === 'H2') kids.push(P(R(el.textContent, { bold: true, size: 23 }), { keepNext: true, pageBreakBefore: el.classList.contains('rg-pb'), spacing: { before: 200, after: 80 } }));
     else if (el.tagName === 'P') kids.push(P(R(el.textContent, { size: 17, italics: el.classList.contains('rg-note') }), { spacing: { after: 80 } }));
     else if (el.tagName === 'TABLE') {
-      const ths = [...el.querySelectorAll('thead th')], nc = ths.length, cw = (nc === 8 ? W.A : nc === 9 ? W.B : W.B.slice(0, nc)).slice();
+      const ths = [...el.querySelectorAll('thead th')], nc = ths.length, cw = (nc === 8 && ths.some(t => /vakalatnama/i.test(t.textContent)) ? W.A : nc === 9 ? W.B : W.B.slice(0, nc)).slice();
       const tot = 15600, sum = cw.reduce((a, b) => a + b, 0); for (let i = 0; i < cw.length; i++) cw[i] = Math.round(cw[i] * tot / sum);
       const rows = [new D.TableRow({ tableHeader: true, children: ths.map((th, i) => new D.TableCell({ width: { size: cw[i], type: D.WidthType.DXA }, shading: { fill: 'D9E2F3' }, margins: { top: 30, bottom: 30, left: 60, right: 60 }, children: [P(runs(th, { bold: true }))] })) })];
       for (const tr of el.querySelectorAll('tbody tr')) {
