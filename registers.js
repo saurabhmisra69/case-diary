@@ -29,8 +29,9 @@ function rgYears() {
   return out;
 }
 const rgGroupOf = m => m.forum === 'HC' ? 0 : ['Tribunal', 'Consumer'].includes(m.forum) ? 2 : 1;
-const RG_GROUPS = ['High Court, Lucknow Bench', 'District courts, Lucknow', 'Tribunals & commissions'];
-const rgCourt = m => { const f = m.forum === 'HC' ? 'High Court, Lucknow Bench' : (forumOf(m).label === 'District courts' ? 'District Court' : forumOf(m).label) + (m.district ? ', ' + m.district : ''); const c = typeof courtFull === 'function' ? courtFull(m) : m.court; return c && c !== f ? f + '\n' + c : f; };
+const RG_GROUPS = ['High Court', 'District courts', 'Tribunals & commissions'];
+const rgCourt = m => { if (m.forum === 'HC' && /allahabad/i.test(m.court || '') && !/lucknow/i.test(m.court || '')) return 'High Court, Allahabad';
+  const f = m.forum === 'HC' ? 'High Court, Lucknow Bench' : (forumOf(m).label === 'District courts' ? 'District Court' : forumOf(m).label) + (m.district ? ', ' + m.district : ''); const c = typeof courtFull === 'function' ? courtFull(m) : m.court; return c && c !== f ? f + '\n' + c : f; };
 const rgCase = (m, noCode) => [noCode && typeof mrefBase === 'function' ? mrefBase(m) : mref(m), [m.type, m.caseNo].filter(Boolean).join(' No. ') || RG_TE, m.title || ''].filter(Boolean).join('\n');
 function rgParties(m) {
   const P = typeof partiesOf === 'function' ? partiesOf(m) : { a: m.title, b: '' };
@@ -333,11 +334,11 @@ async function rgDocx(name, html) {
     else if (el.tagName === 'TABLE') {
       const ths = [...el.querySelectorAll('thead th')], nc = ths.length, cw = (nc === 8 && ths.some(t => /vakalatnama/i.test(t.textContent)) ? W.A : nc === 9 ? W.B : W.B.slice(0, nc)).slice();
       const tot = 15600, sum = cw.reduce((a, b) => a + b, 0); for (let i = 0; i < cw.length; i++) cw[i] = Math.round(cw[i] * tot / sum);
-      const rows = [new D.TableRow({ tableHeader: true, children: ths.map((th, i) => new D.TableCell({ width: { size: cw[i], type: D.WidthType.DXA }, shading: { fill: 'D9E2F3' }, margins: { top: 30, bottom: 30, left: 60, right: 60 }, children: [P(runs(th, { bold: true }))] })) })];
+      const rows = [new D.TableRow({ tableHeader: true, children: ths.map((th, i) => new D.TableCell({ width: { size: cw[i], type: D.WidthType.DXA }, shading: { type: D.ShadingType.CLEAR, color: 'auto', fill: 'D9E2F3' }, margins: { top: 30, bottom: 30, left: 60, right: 60 }, children: [P(runs(th, { bold: true }))] })) })];
       for (const tr of el.querySelectorAll('tbody tr')) {
         const tds = [...tr.children], span = tds.length === 1, cls = tr.className;
         const fill = cls === 'rg-y' ? '1F3864' : cls === 'rg-g' ? 'E7E6E6' : cls === 'rg-tot' ? 'F2F2F2' : undefined;
-        rows.push(new D.TableRow({ cantSplit: true, children: tds.map((td, i) => new D.TableCell({ columnSpan: span ? nc : undefined, width: { size: span ? tot : cw[i], type: D.WidthType.DXA }, shading: fill ? { fill } : undefined, margins: { top: 30, bottom: 30, left: 60, right: 60 },
+        rows.push(new D.TableRow({ cantSplit: true, children: tds.map((td, i) => new D.TableCell({ columnSpan: span ? nc : undefined, width: { size: span ? tot : cw[i], type: D.WidthType.DXA }, shading: fill ? { type: D.ShadingType.CLEAR, color: 'auto', fill } : undefined, margins: { top: 30, bottom: 30, left: 60, right: 60 },
           children: [P(runs(td, { bold: !!fill, color: cls === 'rg-y' ? 'FFFFFF' : undefined }))] })) }));
       }
       kids.push(new D.Table({ width: { size: tot, type: D.WidthType.DXA }, columnWidths: cw, layout: D.TableLayoutType.FIXED, borders, rows }));
