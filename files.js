@@ -669,6 +669,28 @@ function runOneTimeFixes() {
     const n = rgTidyCodes(); change(d => { d.fixes = [...(d.fixes || []), '2026-12-16-code-tidy']; });
     if (n) toast('Removed ' + n + ' client code' + (n > 1 ? 's' : '') + ' given by mistake today', 5000);
   }
+  // his answers 22.12.2026: Kaneez Zainab Naqvi = Smt. Kaneez Zainab Raza (not another name of John Naqvi); Smt. Veerbala = Veer Bala
+  if (!done.includes('2026-12-22-same-persons')) {
+    change(d => {
+      d.meta = d.meta || {}; const pc = Object.assign({}, d.meta.pcodes), code = k => (pc[k] || {}).code || '';
+      if (code('smt kaneez zainab raza')) {
+        setAliases(d, 'John Naqvi', aliasesOf('John Naqvi').filter(x => !/^(smt\.?\s+)?kaneez zainab/i.test(x)));
+        setAliases(d, 'Smt. Kaneez Zainab Raza', [...aliasesOf('Smt. Kaneez Zainab Raza'), 'Kaneez Zainab Naqvi', 'Smt. Kaneez Zainab Naqvi']);
+        const m = find('mvjxo0cn861utu'), c = code('smt kaneez zainab raza');
+        if (m && baseKey(m.clients) === 'john naqvi' && /kaneez zainab naqvi/i.test(m.pet || '') && !(m.letters || []).length) {
+          logChange(m, 'Client: ' + m.clients + ' → Smt. Kaneez Zainab Raza (also known as Kaneez Zainab Naqvi; vakalatnama is on her behalf); Client code: ' + (m.clientCode || '—') + ' → ' + c);
+          m.clients = 'Smt. Kaneez Zainab Raza'; m.clientCode = c; touch(m);
+        }
+      }
+      if (code('veer bala')) {
+        const old = code('smt veerbala'), keep = code('veer bala');
+        setAliases(d, 'Veer Bala', [...aliasesOf('Veer Bala'), 'Smt. Veerbala', 'Veerbala']);
+        delete pc['smt veerbala']; d.meta.pcodes = pc;
+        live().filter(m => (old && m.clientCode === old) || /veer ?bala/i.test((m.pet || '') + (m.opp || ''))).forEach(m => { if (m.clientCode === old) m.clientCode = keep; logChange(m, 'Veer Bala and Smt. Veerbala are one client: code ' + keep + (old ? ' (' + old + ' no longer used)' : '')); touch(m); });
+      }
+      d.fixes = [...(d.fixes || []), '2026-12-22-same-persons'];
+    });
+  }
   { // his instruction 16.12.2026: client codes built automatically for every client, co-clients included
     const n = typeof rgEnsureCodes === 'function' ? rgEnsureCodes() : 0; if (n) toast('Client codes given to ' + n + ' client' + (n > 1 ? 's' : '') + ' (see Client codes)', 5000); }
   { const n = fillYearsFromCaseNo(); if (n) toast(n + ' matter' + (n > 1 ? 's' : '') + ' got the year from the case no. (new matter ref.)', 5000); }
