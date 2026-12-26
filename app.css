@@ -205,6 +205,7 @@ textarea.in{min-height:72px;resize:vertical}
 .mp-col{display:flex;flex-direction:column;gap:14px;min-width:0}
 
 /* ---------- Step 3: calendar, clients, fees, limitation ---------- */
+.tile.link{text-decoration:none;color:inherit}.tile.link b{font-size:17px;overflow-wrap:anywhere}
 .tile.wide{grid-column:1/-1;min-height:84px}
 .nav button{font-size:10.5px}
 .calnav{display:flex;align-items:center;gap:8px}

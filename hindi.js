@@ -6,6 +6,7 @@ const LANG_KEY = 'cd.lang';
 const lang = () => { try { return localStorage.getItem(LANG_KEY) || 'en'; } catch (e) { return 'en'; } };
 const HI = {
   // tabs and headings
+  'My website': 'मेरी वेबसाइट', 'Opens the website': 'वेबसाइट खुलेगी', 'On the website': 'वेबसाइट पर', 'Legal calculators': 'कानूनी गणक', 'Appeal, bail, cheque bounce, maintenance and more': 'अपील, जमानत, चेक बाउंस, भरण-पोषण आदि',
   'Today': 'आज', 'Calendar': 'कैलेंडर', 'Matters': 'मुकदमे', 'Clients': 'मुवक्किल', 'More': 'और', 'Fees': 'फीस', 'Limitation': 'परिसीमा',
   'Your day at a glance': 'आज का सार', 'Today in court': 'आज न्यायालय में', 'Cause list ↓': 'वाद सूची ↓', 'Deadlines': 'अंतिम तिथियाँ', 'Deadline': 'अंतिम तिथि',
   'Fees pending': 'बकाया फीस', 'Need a date': 'तिथि चाहिए', 'Date passed or blank': 'तिथि बीत गई या खाली', 'Pending matters': 'लंबित मुकदमे', 'Including reserved': 'सुरक्षित सहित',

@@ -3,7 +3,7 @@
    Code only in this repository; all case data lives in the user's own OneDrive. */
 'use strict';
 
-const APP_VERSION = '1.122.8';   // fallback only: the version shown is read live from sw.js (see welcome.js)
+const APP_VERSION = '1.123.0';   // fallback only: the version shown is read live from sw.js (see welcome.js)
 const CLIENT_ID = 'df289e5d-2a3c-4280-b4be-b440bfe8ea8b';
 const SCOPES = ['User.Read', 'Files.ReadWrite', 'Calendars.ReadWrite'];
 const DIARY_DIR = 'Case Diary';
@@ -473,8 +473,9 @@ function viewHome() {
       <button class="tile" style="background:var(--chip)" data-act="${typeof sheetPending === 'function' ? 'pendsum' : 'filter'}" data-f="pending"><span style="color:var(--ink)">Pending matters</span><b style="color:var(--ink)">${pending.length}</b><span>All courts · tap for court-wise</span></button>
       <button class="tile" style="background:var(--tr-soft)" data-act="filter" data-f="stayed"><span style="color:var(--tr-ink)">Stayed by superior court</span><b style="color:var(--tr-ink)">${live().filter(isStayed).length}</b><span>Trial court matters — no dates taken</span></button>
       ${typeof callTile === 'function' ? callTile() : ''}
+      <a class="tile link" style="background:var(--hc-soft)" href="https://saurabhmisra.in/" target="_blank" rel="noopener"><span style="color:var(--hc)">My website</span><b style="color:var(--hc)">saurabhmisra.in</b><span>Opens the website</span></a>
       ${typeof allotTile === 'function' ? allotTile() : ''}
-      <button class="tile wide" style="background:var(--hc-soft)" data-act="tab" data-tab="limit"><span style="color:var(--hc)">Limitation</span><b style="color:var(--hc);font-size:19px">Calculate last date</b><span>Appeal, revision, review, s.34, NI Act and more</span></button>
+      <a class="tile wide link" style="background:var(--dc-soft)" href="https://saurabhmisra.in/legal-calculators/" target="_blank" rel="noopener"><span style="color:var(--dc-ink)">On the website</span><b style="color:var(--dc-ink)">Legal calculators</b><span>Appeal, bail, cheque bounce, maintenance and more</span></a>
     </section>
   </main>`;
 }
