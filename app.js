@@ -3,7 +3,7 @@
    Code only in this repository; all case data lives in the user's own OneDrive. */
 'use strict';
 
-const APP_VERSION = '1.123.0';   // fallback only: the version shown is read live from sw.js (see welcome.js)
+const APP_VERSION = '1.124.0';   // fallback only: the version shown is read live from sw.js (see welcome.js)
 const CLIENT_ID = 'df289e5d-2a3c-4280-b4be-b440bfe8ea8b';
 const SCOPES = ['User.Read', 'Files.ReadWrite', 'Calendars.ReadWrite'];
 const DIARY_DIR = 'Case Diary';
@@ -803,9 +803,11 @@ function sheetRecord(m, pre) {
   const draw = () => {
     const others = R.next ? onDay(R.next).filter(x => x.id !== m.id).length : 0;
     const closing = R.happened === 'Disposed';
+    const hapOther = R.hapOther || !HAPPENED.includes(R.happened), purOther = R.purOther || (!!R.purpose && !FIXED_FOR.includes(R.purpose));   // drop-downs with "Any other reason" (01.01.2027)
     openSheet(`<div class="s-head"><div><small style="color:${f.ink}">${R.step ? esc(R.step) + ' · ' : ''}${esc(m.court || f.label)}${m.item ? ' · Item ' + esc(m.item) : ''}</small><h1>${esc(m.title)}</h1></div><button class="x" data-act="close" aria-label="Close">${I.x}</button></div>
     ${R.fromOrder ? `<div class="picked" style="background:var(--hc-soft)"><b>Read from the order${R.heardOn ? ' dated ' + dmy(R.heardOn) : ''}</b><span>Please check before saving${R.deadline ? ' · deadline ' + esc(R.deadlineFor || '') + ' by ' + dmy(R.deadline) : ''}</span></div>` : ''}
-    <div class="grp"><span class="lbl">What happened ${R.heardOn ? 'on ' + dmy(R.heardOn) : m.nextDate && m.nextDate <= t ? 'on ' + dmy(m.nextDate) : 'today'}</span><div class="chips">${HAPPENED.map(h => `<button class="chip ${R.happened === h ? 'on' : ''}" data-r="happened" data-v="${h}">${h}</button>`).join('')}</div></div>
+    <div class="grp"><span class="lbl">What happened ${R.heardOn ? 'on ' + dmy(R.heardOn) : m.nextDate && m.nextDate <= t ? 'on ' + dmy(m.nextDate) : 'today'}</span><select class="in" data-r="happenedSel" aria-label="What happened">${HAPPENED.map(h => `<option value="${h}" ${!hapOther && R.happened === h ? 'selected' : ''}>${h}</option>`).join('')}<option value="@other" ${hapOther ? 'selected' : ''}>Any other reason…</option></select>
+      ${hapOther ? `<input class="in" data-r="happenedText" style="margin-top:8px" value="${esc(R.happened)}" aria-label="Any other reason – what happened" placeholder="Type the reason, e.g. Lawyers' strike">` : ''}</div>
     ${closing ? '<div class="picked"><b>Matter will be marked Decided</b><span>no next date</span></div>' : `
     <button class="act blue" data-r="speak" style="width:100%;min-height:46px;margin-bottom:10px">${I.mic} Speak the date${R.heard ? ' · heard “' + esc(R.heard) + '”' : ''}</button>
     <div class="grp"><span class="lbl">Next date${R.happened === 'Reserved' ? ' (optional)' : ''}</span>
@@ -814,8 +816,8 @@ function sheetRecord(m, pre) {
       ${R.happened !== 'Reserved' ? `<button class="linkbtn" data-r="unl" style="margin:6px 0 0;${R.unl ? 'font-weight:800;color:var(--red)' : ''}">${R.unl ? '✓ Next date not known – will be marked Unlisted' : 'Next date not known? Mark Unlisted'}</button>` : ''}
       ${R.next ? `<div class="picked"><b>${DOWL[parseIso(R.next).getDay()]}, ${dmy(R.next)}</b><span>${others ? others + ' other matter' + (others > 1 ? 's' : '') + ' that day' : 'No other matter that day'}</span></div>${typeof holidayNote === 'function' ? holidayNote(m, R.next) : ''}` : ''}
     </div>
-    <div class="grp"><span class="lbl">Fixed for</span><div class="chips">${FIXED_FOR.map(x => `<button class="chip blue ${R.purpose === x ? 'on' : ''}" data-r="purpose" data-v="${x}" style="min-height:40px;font-size:13px">${x}</button>`).join('')}</div>
-      <input class="in" data-r="purposeText" value="${esc(FIXED_FOR.includes(R.purpose) ? '' : R.purpose)}" placeholder="Or type, e.g. Cross of PW2"></div>`}
+    <div class="grp"><span class="lbl">Fixed for</span><select class="in" data-r="purposeSel" aria-label="Fixed for"><option value="" ${!purOther && !R.purpose ? 'selected' : ''}>Choose…</option>${FIXED_FOR.map(x => `<option value="${x}" ${!purOther && R.purpose === x ? 'selected' : ''}>${x}</option>`).join('')}<option value="@other" ${purOther ? 'selected' : ''}>Any other reason…</option></select>
+      ${purOther ? `<input class="in" data-r="purposeText" style="margin-top:8px" value="${esc(R.purpose)}" aria-label="Any other reason – fixed for" placeholder="Type the reason, e.g. Cross of PW2">` : ''}</div>`}
     ${typeof connRecordRow === 'function' ? connRecordRow(m, R) : ''}
     ${typeof jfeeRow === 'function' ? jfeeRow(m, R) : ''}
     <div class="field"><label for="r_note">NOTE (TYPE OR SPEAK)</label><div style="display:flex;gap:8px"><textarea class="in" id="r_note" data-r="note" style="flex:1">${esc(R.note)}</textarea><button class="ghost" data-r="mic" aria-label="Dictate note" style="width:56px;background:var(--saffron-soft);color:var(--saffron-ink);border:0">${I.mic}</button></div></div>
@@ -831,7 +833,7 @@ function sheetRecord(m, pre) {
     const el = e.target.closest('[data-r]'); if (!el) return;
     const k = el.dataset.r;
     if (k === 'unl') { R.note = $('#r_note')?.value || R.note; R.unl = !R.unl; if (R.unl) R.next = ''; draw(); }
-    else if (k === 'happened' || k === 'next' || k === 'purpose') { R.note = $('#r_note')?.value || R.note; R[k] = el.dataset.v; if (k === 'next') R.unl = false; if (k === 'happened' && el.dataset.v === 'Reserved') R.purpose = 'Judgment'; draw(); }
+    else if (k === 'next') { R.note = $('#r_note')?.value || R.note; R.next = el.dataset.v; R.unl = false; draw(); }
     else if (k === 'pick') { try { el.showPicker(); } catch (_) {} }
     else if (k === 'speak') {
       R.note = $('#r_note')?.value || R.note;
@@ -839,7 +841,7 @@ function sheetRecord(m, pre) {
       listen('en-IN').then(alts => {
         let p = null; for (const a of alts) { const q = parseSpoken(a); if (q.next) { p = q; R.heard = a; break; } }
         if (!p) { p = parseSpoken(alts[0]); R.heard = alts[0]; }
-        if (p.next) R.next = p.next; if (p.purpose) R.purpose = p.purpose; if (p.item) R.item = p.item; if (p.happened) R.happened = p.happened;
+        if (p.next) R.next = p.next; if (p.purpose) { R.purpose = p.purpose; R.purOther = false; } if (p.item) R.item = p.item; if (p.happened) { R.happened = p.happened; R.hapOther = false; }
         draw(); if (!p.next) toast('Date not caught. Say it again or pick it.');
       }).catch(er => toast(er.message));
     }
@@ -849,16 +851,28 @@ function sheetRecord(m, pre) {
   root.oninput = e => {
     const k = e.target.dataset?.r;
     if (k === 'note') R.note = e.target.value;
-    if (k === 'purposeText') R.purpose = e.target.value;
+    if (k === 'purposeText') { R.purpose = e.target.value; R.purOther = true; }
+    if (k === 'happenedText') { R.happened = e.target.value; R.hapOther = true; }
   };
   root.onchange = e => {
     const k = e.target.dataset?.r;
+    if (k === 'happenedSel' || k === 'purposeSel') {
+      R.note = $('#r_note')?.value || R.note;
+      const hap = k === 'happenedSel', other = e.target.value === '@other', v = other ? '' : e.target.value;
+      if (hap) { R.happened = v; R.hapOther = other; if (v === 'Reserved') { R.purpose = 'Judgment'; R.purOther = false; } }
+      else { R.purpose = v; R.purOther = other; }
+      const sc = root.querySelector('.sheet')?.scrollTop || 0; draw(); const sh = root.querySelector('.sheet'); if (sh) sh.scrollTop = sc;
+      if (other) root.querySelector(`[data-r="${hap ? 'happenedText' : 'purposeText'}"]`)?.focus({ preventScroll: true });
+      return;
+    }
     if (k === 'pick' && e.target.value) { R.note = $('#r_note')?.value || R.note; R.next = e.target.value; R.unl = false; draw(); }
     if (k === 'wa') R.wa = e.target.checked;
     if (k === 'cal') R.cal = e.target.checked;
   };
   function save() {
     R.note = $('#r_note')?.value || R.note;
+    R.happened = String(R.happened || '').trim(); R.purpose = String(R.purpose || '').trim();
+    if (!R.happened) { toast('Type the reason under What happened'); root.querySelector('[data-r="happenedText"]')?.focus(); return; }
     const heardOn = R.heardOn || (m.nextDate && m.nextDate <= t ? m.nextDate : t);
     const closing = R.happened === 'Disposed';
     change(() => {
