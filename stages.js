@@ -95,7 +95,7 @@ function pipelineToday() {
 }
 
 /* Clients: a new client before any matter */
-function sheetNewClient() {
+function sheetNewClient(only) {   // only: from More › Client details, saves the client and nothing else
   openSheet(`<div class="s-head"><div><small style="color:var(--hc)">Clients</small><h1>New client</h1></div><button class="x" data-act="close" aria-label="Close">${I.x}</button></div>
     <form id="nc_form" class="grp" style="gap:12px" autocomplete="off">
       <div class="field"><label for="nc_name">Client name</label><input class="in" id="nc_name" required placeholder="e.g. Anuj Gupta, or M/s Maa Gayatri Enterprises"></div>
@@ -108,8 +108,8 @@ function sheetNewClient() {
       <div class="field"><label for="nc_address">Address</label><textarea class="in" id="nc_address" rows="2"></textarea></div>
       <div class="field"><label for="nc_pan">PAN / GSTIN</label><input class="in" id="nc_pan"></div>
       <div class="field"><label for="nc_notes">Referred by / notes</label><textarea class="in" id="nc_notes" rows="2"></textarea></div>
-      <div class="field"><label for="nc_about">What he has come for <small>(for the consultation)</small></label><input class="in" id="nc_about" placeholder="e.g. FIR lodged against him; wants anticipatory bail"></div>
-      <button class="save" type="submit">Save and start consultation</button><button type="button" class="ghost" data-nc="only">Save client only</button></form>`);
+      ${only ? '<button class="save" type="submit">Save client</button></form>' : `<div class="field"><label for="nc_about">What he has come for <small>(for the consultation)</small></label><input class="in" id="nc_about" placeholder="e.g. FIR lodged against him; wants anticipatory bail"></div>
+      <button class="save" type="submit">Save and start consultation</button><button type="button" class="ghost" data-nc="only">Save client only</button></form>`}`);
   const nm = $('#nc_name'); relToggle('nc', nm);
   nm.oninput = () => { const k = clientKey(nm.value), g = k && clientGroups().find(x => x.key === k); $('#nc_same').textContent = g ? 'Already a client: ' + g.name + ' (' + g.ms.length + ' matter' + (g.ms.length === 1 ? '' : 's') + '). Saving adds these details to him.' : ''; };
   const save = startConsult => {
@@ -125,10 +125,10 @@ function sheetNewClient() {
       if (!isFirm(name)) for (const f of ['rel', 'relName', 'age']) if (v(f)) info[f] = f === 'age' ? String(num(v(f)) || '') : v(f);
       d.meta.clientInfo = Object.assign({}, d.meta.clientInfo, { [clientKey(name)]: info });
     });
-    if (!startConsult) { window.__efNext = 0; toast('Client saved: ' + name); return sheetClient(clientKey(name)); }
+    if (!startConsult) { toast('Client saved: ' + name); return sheetClient(clientKey(name)); }
     startConsultation(name, v('about'));
   };
-  $('#nc_form').onsubmit = e => { e.preventDefault(); save(true); };
+  $('#nc_form').onsubmit = e => { e.preventDefault(); save(!only); };
   $('#sheet-root').onclick = e => { if (e.target.closest('[data-nc="only"]')) save(false); };
 }
 /* the client's first (or next) matter, starting as a consultation */
@@ -141,7 +141,6 @@ function startConsultation(name, about) {
   rec.no = rec.year + '/' + rec.n;
   change(d => { d.matters.push(rec); logChange(rec, 'Stage: Consultation (client came ' + dmy(todayIso()) + ')'); });
   toast('Consultation opened: ' + mref(rec));
-  if (window.__efNext && Date.now() - window.__efNext < 900000 && typeof sheetEngage === 'function') { window.__efNext = 0; return sheetEngage(rec); }
   openMatter(rec.id);
 }
 

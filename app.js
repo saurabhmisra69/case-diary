@@ -3,7 +3,7 @@
    Code only in this repository; all case data lives in the user's own OneDrive. */
 'use strict';
 
-const APP_VERSION = '1.124.0';   // fallback only: the version shown is read live from sw.js (see welcome.js)
+const APP_VERSION = '1.125.0';   // fallback only: the version shown is read live from sw.js (see welcome.js)
 const CLIENT_ID = 'df289e5d-2a3c-4280-b4be-b440bfe8ea8b';
 const SCOPES = ['User.Read', 'Files.ReadWrite', 'Calendars.ReadWrite'];
 const DIARY_DIR = 'Case Diary';
@@ -595,7 +595,9 @@ function viewMore() {
     <button data-act="acts">Bare Acts <small>official text, searchable, offline</small></button>
     <button data-act="library">Judgment library <small>your own judgments, searchable</small></button>
     <button data-act="templates">My templates <small>made from your past drafts</small></button>
-    <button data-act="efmore">Engagement form <small>plan, fee and terms, for the client to sign</small></button>
+    <button data-act="cldetails">Client details <small>add a new client, or change a client's details</small></button>
+    <button data-act="consultmore">Consultation <small>open a consultation matter for a client</small></button>
+    <button data-act="efmore">Engagement form <small>plan, terms and conditions — tick each term, for the client to sign</small></button>
     <button data-act="vakalat">Vakalatnama <small>your blank vakalatnama (Word) — open, print, share</small></button>
     <button data-act="feeplans">Fee plans &amp; consultation <small>take-home poster PDFs, English and Hindi, A4 black and white</small></button>
     <button data-act="conflict">Conflict check <small>before taking a new matter</small></button>

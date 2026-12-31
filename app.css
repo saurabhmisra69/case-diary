@@ -619,3 +619,22 @@ html.welcoming,html.welcoming body{overflow:hidden}
 .vk-t span{display:flex;flex-direction:column}.vk-t small{color:var(--muted);font-size:12px}
 .vk-x{display:flex;flex-direction:column;gap:6px;margin:8px 0 0 30px;font-size:13px}.vk-x label{display:flex;flex-direction:column;gap:3px}
 .vk-x .vk-b{flex-direction:row;align-items:center;gap:8px}.vk-b input{width:18px;height:18px}
+
+/* engagement form: a check box on every term */
+.efgroup{border-top:1px solid var(--line);padding-top:10px}
+.efghead{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:4px}
+.efgroup b{display:block;font-size:14px;line-height:1.3}
+.efgroup small,.efdet small{display:block;font-size:12px;color:var(--muted);margin-top:2px}
+.efgroup .linkbtn,.eftot .linkbtn{white-space:nowrap;margin:0}
+.efgroup summary,.efdet summary{cursor:pointer}
+.efgroup summary b,.efdet summary b{display:inline}
+.efgroup em,.efdet em{display:block;font-style:normal;font-size:12px;color:var(--muted)}
+.efdet summary{list-style:none}
+.efdet summary::-webkit-details-marker{display:none}
+.efdet summary .lbl{display:block;color:var(--hc);font-size:13px;margin-bottom:4px}
+.efdet .field{margin-top:12px}
+.efterm{display:flex;align-items:flex-start;gap:12px;padding:9px 0;font-size:14px;line-height:1.4;cursor:pointer}
+.efterm input{width:22px;height:22px;flex:none;margin:0}
+.efterm-in{margin:0 0 8px 34px;width:calc(100% - 34px)}
+.efterm-in[hidden]{display:none}
+.eftot{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px 12px;background:#FAF8F3;border-radius:6px;padding:10px 12px;font-size:14px}

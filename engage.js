@@ -35,7 +35,7 @@ const EF_TEXT = {
     h1: 'Client and matter', rows: ['Name of client', 'Address', 'Phone / e-mail', 'Matter / case', 'Hon\'ble Court / forum', 'Opposite party'],
     h2: 'Plan chosen',
     p55: 'STANDARD LITIGATION', p75: 'STRATEGIC LITIGATION', pOther: 'OTHER PLAN', code: 'Plan',
-    perCase: 'per case', perDate: 'per date / appearance', t55: 'Essential preparation • Regular case', t75: 'Deep preparation • Priority case', tOther: 'Work as in the Standard plan (Clause 3)',
+    perCase: 'per case', perDate: 'per date / appearance', t55: 'Essential preparation • Regular case', t75: 'Deep preparation • Priority case', tOther: 'Work as in the Standard plan{(C)}',
     h3: 'What the plan covers', std: 'Standard Litigation (Plan 55K)', strat: 'Strategic Litigation (Plan 75K)', other: 'Other plan — work as in the Standard plan (Plan 55K)',
     notIncl: 'Not included: ',
     stdList: ['Drafting on the facts as stated by the client.', 'Legal research limited to the relevant statutory provisions.', 'Evidence prepared during trial, based on the facts stated by the client.'],
@@ -46,7 +46,7 @@ const EF_TEXT = {
     otherNote: 'Only the work listed above is included in this plan.',
     framework: 'Work and sequence of stages depend on the nature of the case and the applicable procedure.',
     h4: 'Appearance before the Hon\'ble Court (all plans)',
-    appear: 'Every date will be attended by an advocate of the chamber. Final arguments and key hearings (admission, interim relief and evidence) will be argued by Advocate Saurabh Misra personally.',
+    appear: ['Every date will be attended by an advocate of the chamber.', 'Final arguments and key hearings (admission, interim relief and evidence) will be argued by Advocate Saurabh Misra personally.'],
     h5: 'Payment terms (all plans)',
     pay: ['Preparation fee: 50% at engagement. Balance 50% before filing.', 'The matter will be filed only after full payment of the preparation fee.', 'Date / appearance fee is payable for each date, in advance.',
       'Payment shall be made only in favour of Saurabh Misra. No payment to any junior, clerk or other person is valid unless a receipt is issued by the undersigned.'],
@@ -64,7 +64,7 @@ const EF_TEXT = {
       'After every date you will be told the next date and what it is fixed for.',
       'You may raise any concern about your matter directly with Advocate Saurabh Misra.',
       'All work listed under your chosen plan will be done.'],
-    decCommit: 'I have also read the counsel\'s commitments in Clause 8.',
+    decCommit: 'I have also read the counsel\'s commitments in Clause {M}.',
     h8: 'General terms',
     gen: ['Fees are uniform for all clients and are not negotiated. Only the scope of work can be changed.', 'The fee is for professional services and does not depend on the outcome of the case. No assurance as to the result is given or implied.',
       'Fee once paid is not refundable after the work has commenced.', 'The client shall provide documents, information and instructions in time. Any delay caused by their non-supply shall not be attributable to the counsel.',
@@ -72,9 +72,9 @@ const EF_TEXT = {
       'A vakalatnama will be executed for appearance before the Hon\'ble Court. As between the client and the counsel, the contents of the vakalatnama are part and parcel of this engagement form.',
       'Subject to Lucknow jurisdiction.'],
     h9: 'Client\'s declaration',
-    dec1: 'I have read and understood the plans, the fee and the terms above. I have chosen the plan ticked in Clause 2 of my own free will.',
+    dec1: 'I have read and understood the plans, the fee and the terms above. I have chosen the plan ticked in Clause {P} of my own free will.',
     decStd: 'I opt for essential preparation. I accept that in-depth evidence analysis, researched rulings and advance preparation are not part of this plan.',
-    decOther: 'I accept that only the work listed in Clause 3 is included in this plan.',
+    decOther: 'I accept that only the work listed in Clause {C} is included in this plan.',
     dec2: 'I agree to pay the fee as per the payment terms above.',
     sClient: 'Signature of Client', sName: 'Name', sDate: 'Date', adv: 'SAURABH MISRA', advT: 'Advocate',
     cancelled: 'CANCELLED',
@@ -84,7 +84,7 @@ const EF_TEXT = {
     h1: 'मुवक्किल एवं मामले का विवरण', rows: ['मुवक्किल का नाम', 'पता', 'मोबाइल / ई-मेल', 'मामला / वाद', 'माननीय न्यायालय / मंच', 'विपक्षी पक्ष'],
     h2: 'चुनी गई योजना',
     p55: 'सामान्य मुकदमेबाज़ी', p75: 'रणनीतिक मुकदमेबाज़ी', pOther: 'अन्य योजना', code: 'प्लान',
-    perCase: 'प्रति मामला', perDate: 'प्रति तारीख / उपस्थिति', t55: 'आवश्यक तैयारी • नियमित मामला', t75: 'गहन तैयारी • प्राथमिकता मामला', tOther: 'सामान्य योजना के समान कार्य (खंड 3)',
+    perCase: 'प्रति मामला', perDate: 'प्रति तारीख / उपस्थिति', t55: 'आवश्यक तैयारी • नियमित मामला', t75: 'गहन तैयारी • प्राथमिकता मामला', tOther: 'सामान्य योजना के समान कार्य{(C)}',
     h3: 'योजना में सम्मिलित कार्य', std: 'सामान्य मुकदमेबाज़ी (प्लान 55K)', strat: 'रणनीतिक मुकदमेबाज़ी (प्लान 75K)', other: 'अन्य योजना — सामान्य योजना (प्लान 55K) के समान कार्य',
     notIncl: 'सम्मिलित नहीं: ',
     stdList: ['मुवक्किल द्वारा बताए गए तथ्यों के आधार पर प्रारूपण।', 'कानूनी शोध संबंधित वैधानिक प्रावधानों तक सीमित।', 'साक्ष्य की तैयारी विचारण के दौरान, मुवक्किल द्वारा बताए गए तथ्यों के आधार पर।'],
@@ -95,7 +95,7 @@ const EF_TEXT = {
     otherNote: 'इस योजना में केवल ऊपर लिखा गया कार्य ही सम्मिलित है।',
     framework: 'चरणों का कार्य एवं क्रम मामले की प्रकृति एवं लागू प्रक्रिया पर निर्भर करता है।',
     h4: 'माननीय न्यायालय के समक्ष उपस्थिति (सभी योजनाएँ)',
-    appear: 'प्रत्येक तारीख पर चैंबर के एक अधिवक्ता उपस्थित रहेंगे। अंतिम बहस एवं महत्वपूर्ण सुनवाइयों (अंगीकरण, अंतरिम राहत एवं साक्ष्य) में बहस अधिवक्ता सौरभ मिश्रा स्वयं करेंगे।',
+    appear: ['प्रत्येक तारीख पर चैंबर के एक अधिवक्ता उपस्थित रहेंगे।', 'अंतिम बहस एवं महत्वपूर्ण सुनवाइयों (अंगीकरण, अंतरिम राहत एवं साक्ष्य) में बहस अधिवक्ता सौरभ मिश्रा स्वयं करेंगे।'],
     h5: 'भुगतान की शर्तें (सभी योजनाएँ)',
     pay: ['तैयारी शुल्क: 50% नियुक्ति पर। शेष 50% दाखिले से पहले।', 'तैयारी शुल्क का पूर्ण भुगतान होने के बाद ही मामला दाखिल किया जाएगा।', 'तारीख / उपस्थिति शुल्क प्रत्येक तारीख के लिए अग्रिम देय है।',
       'भुगतान केवल सौरभ मिश्रा के पक्ष में किया जाएगा। किसी जूनियर, मुंशी या अन्य व्यक्ति को किया गया भुगतान तब तक मान्य नहीं है, जब तक अधोहस्ताक्षरी द्वारा रसीद जारी न की जाए।'],
@@ -113,7 +113,7 @@ const EF_TEXT = {
       'प्रत्येक तारीख के बाद आपको अगली तारीख और वह किस कार्य हेतु नियत है, बताया जाएगा।',
       'अपने मामले से संबंधित कोई भी बात आप सीधे अधिवक्ता सौरभ मिश्रा से कह सकते हैं।',
       'आपकी चुनी गई योजना में लिखा गया सम्पूर्ण कार्य किया जाएगा।'],
-    decCommit: 'मैंने खंड 8 में अधिवक्ता की प्रतिबद्धताएँ भी पढ़ ली हैं।',
+    decCommit: 'मैंने खंड {M} में अधिवक्ता की प्रतिबद्धताएँ भी पढ़ ली हैं।',
     h8: 'सामान्य शर्तें',
     gen: ['शुल्क सभी मुवक्किलों के लिए समान है और इस पर मोल-भाव नहीं होता। शुल्क कम करना हो तो केवल काम कम किया जा सकता है।', 'शुल्क व्यावसायिक सेवा का है और मामले के परिणाम पर निर्भर नहीं है। परिणाम के विषय में कोई आश्वासन न दिया गया है, न निहित है।',
       'कार्य प्रारंभ होने के बाद दिया गया शुल्क वापस नहीं होगा।', 'मुवक्किल दस्तावेज़, जानकारी एवं निर्देश समय पर देंगे। इनके न मिलने से हुई देरी के लिए अधिवक्ता उत्तरदायी नहीं होंगे।',
@@ -121,9 +121,9 @@ const EF_TEXT = {
       'माननीय न्यायालय के समक्ष उपस्थिति हेतु वकालतनामा निष्पादित किया जाएगा। मुवक्किल एवं अधिवक्ता के बीच वकालतनामे की विषय-वस्तु इस अनुबंध प्रपत्र का अभिन्न अंग है।',
       'लखनऊ क्षेत्राधिकार के अधीन।'],
     h9: 'मुवक्किल की घोषणा',
-    dec1: 'मैंने ऊपर लिखी योजनाएँ, शुल्क एवं शर्तें पढ़ और समझ ली हैं। मैंने खंड 2 में चिह्नित योजना अपनी स्वतंत्र इच्छा से चुनी है।',
+    dec1: 'मैंने ऊपर लिखी योजनाएँ, शुल्क एवं शर्तें पढ़ और समझ ली हैं। मैंने खंड {P} में चिह्नित योजना अपनी स्वतंत्र इच्छा से चुनी है।',
     decStd: 'मैं आवश्यक तैयारी चुनता / चुनती हूँ। मैं स्वीकार करता / करती हूँ कि गहन साक्ष्य विश्लेषण, शोधित नज़ीरें एवं अग्रिम तैयारी इस योजना का भाग नहीं हैं।',
-    decOther: 'मैं स्वीकार करता / करती हूँ कि इस योजना में केवल खंड 3 में लिखा गया कार्य ही सम्मिलित है।',
+    decOther: 'मैं स्वीकार करता / करती हूँ कि इस योजना में केवल खंड {C} में लिखा गया कार्य ही सम्मिलित है।',
     dec2: 'मैं ऊपर दी गई भुगतान की शर्तों के अनुसार शुल्क देने के लिए सहमत हूँ।',
     sClient: 'मुवक्किल के हस्ताक्षर', sName: 'नाम', sDate: 'दिनांक', adv: 'सौरभ मिश्रा', advT: 'अधिवक्ता',
     cancelled: 'निरस्त',
@@ -132,6 +132,35 @@ const EF_TEXT = {
 
 /* Standard plan's scope as editable lines, the starting point for "any other plan" */
 const efStdScope = hi => { const T = EF_TEXT[hi ? 'hi' : 'en']; return [...T.stdList, T.notIncl + T.stdNot].join('\n'); };
+
+/* ---------- every term with its own check box ----------
+   A form keeps e.ticks: the keys of the terms chosen for it; only those are printed. Forms made before 01.01.2027 have no
+   e.ticks and print every term, as they did then. Keys are fixed: add new terms at the END of a list, never in between. */
+function efGroups(plan, hi) {
+  const T = EF_TEXT[hi ? 'hi' : 'en'], L = (id, a) => a.map((t, i) => [id + '.' + i, t]);
+  const std = [...L('std', T.stdList), ['stdNot', T.notIncl + T.stdNot]], strat = L('strat', T.stratList), other = plan === 'OTHER', gs = [];
+  if (plan) gs.push({ id: 'cov', t: T.h3 + ' — ' + (other ? T.pOther : plan === '55K' ? T.std : T.strat), items: [...(plan === '75K' ? strat : std), ...(other ? [['oth', T.otherNote]] : []), ['fw', T.framework]] });
+  if (plan && !other) gs.push({ id: 'cmp', t: plan === '55K' ? T.strat : T.std, items: plan === '55K' ? strat : std });
+  gs.push({ id: 'appear', t: T.h4, items: L('appear', T.appear) }, { id: 'pay', t: T.h5, items: L('pay', T.pay) },
+    { id: 'out', t: T.h6, items: [...L('out', T.outRows), ['outNote', T.outNote]] }, { id: 'excl', t: T.h7, items: L('excl', T.excl) });
+  if (!other) gs.push({ id: 'com', t: T.hc, items: L('com', T.commit) });
+  gs.push({ id: 'gen', t: T.h8, items: L('gen', T.gen) });
+  if (plan) gs.push({ id: 'dec', t: T.h9, items: [['dec1', T.dec1], ...(other ? [] : [['decCommit', T.decCommit]]), ...(plan === '55K' ? [['decStd', T.decStd]] : other ? [['decOther', T.decOther]] : []), ['dec2', T.dec2]] });
+  return gs;
+}
+/* which of these groups are printed, and the clause number of each (1 client, 2 plan, then only what is chosen) */
+function efPrint(e) {
+  const hi = e.lang === 'hi', on = k => !e.ticks || e.ticks.includes(k), out = {}, no = {}; let n = 2;
+  for (const g of efGroups(e.plan, hi)) out[g.id] = g.items.filter(x => on(x[0]));
+  const cov = out.cov.length || (out.cmp || []).length;
+  if (!e.ticks && e.outApplies === false) out.out = [];
+  if (cov) no.cov = ++n;
+  for (const k of ['appear', 'pay', 'out', 'excl', 'com', 'gen']) if ((out[k] || []).length || (k === 'out' && !e.ticks)) no[k] = ++n;
+  out.dec = out.dec.filter(([k]) => (k !== 'decCommit' || no.com) && (k !== 'decOther' || no.cov));
+  if (out.dec.length) no.dec = ++n;
+  const fill = t => t.replace('{(C)}', no.cov ? (hi ? ' (खंड ' : ' (Clause ') + no.cov + ')' : '').replace('{C}', no.cov).replace('{M}', no.com).replace('{P}', 2);
+  return { out, no, fill };
+}
 
 /* ---------- the Word document (pure: needs only the docx library D and the form record e) ---------- */
 function efChildren(D, e, head) {
@@ -149,6 +178,7 @@ function efChildren(D, e, head) {
   const lines = s => val(s).split('\n').map(x => x.trim()).filter(Boolean);
   const blankLine = '____________________________________';
 
+  const { out: P, no: N, fill } = efPrint(e);
   const kids = [...head];
   kids.push(para([run(T.title, { bold: true, size: 30 })], { align: D.AlignmentType.CENTER, before: 60, after: 60 }));
   kids.push(para([run(T.ref + ': ' + (e.ref || 'SM/________'), { bold: true }), run('\t' + T.date + ': ' + (e.date ? dmy(e.date) : '____________'), { bold: true })], { tabs: [{ type: D.TabStopType.RIGHT, position: W }], after: 120 }));
@@ -169,42 +199,32 @@ function efChildren(D, e, head) {
       para([run(feeTxt, { bold: on }), run(' ' + T.perCase)], { after: 30 }), para([run('+ ' + rateTxt, { bold: on }), run(' ' + T.perDate)], { after: 30 }), para([run(tag, { italics: true, size: SZ - 2 })], { after: 0 })], w, on);
   };
   const oFee = e.plan === 'OTHER' ? num(e.fee) : 0, oRate = e.plan === 'OTHER' ? num(e.dateFee) : 0;
-  kids.push(table([3009, 3009, 3008], [[planCell('55K', T.p55, 55000, 1000, T.t55), planCell('75K', T.p75, 75000, 1500, T.t75), planCell('OTHER', T.pOther, oFee, oRate, T.tOther)]]));
+  kids.push(table([3009, 3009, 3008], [[planCell('55K', T.p55, 55000, 1000, T.t55), planCell('75K', T.p75, 75000, 1500, T.t75), planCell('OTHER', T.pOther, oFee, oRate, fill(T.tOther))]]));
 
-  // 3. what the plan covers
-  kids.push(heading(3, T.h3));
-  if (e.plan === 'OTHER') {
-    kids.push(para([run(T.other, { bold: true })], { after: 50, keepNext: true }));
-    lines(e.scope).forEach(l => kids.push(item(l)));
-    kids.push(para([run(T.otherNote, { italics: true })], { before: 40 }));
-  } else {
-    kids.push(para([run(T.std, { bold: true })], { after: 50, keepNext: true }));
-    T.stdList.forEach(l => kids.push(item(l)));
-    kids.push(item([run(T.notIncl, { bold: true }), run(T.stdNot)]));
-    kids.push(para([run(T.strat, { bold: true })], { before: 80, after: 50, keepNext: true }));
-    T.stratList.forEach(l => kids.push(item(l)));
-  }
-  kids.push(para([run(T.framework, { italics: true })], { before: 50 }));
-
-  // 4–9
-  kids.push(heading(4, T.h4)); kids.push(para(T.appear));
-  kids.push(heading(5, T.h5)); T.pay.forEach(l => kids.push(item(l)));
-  kids.push(heading(6, T.h6));
-  if (e.outApplies === false) kids.push(para(hi ? 'इस मामले में लागू नहीं।' : 'Not applicable in this matter.'));
-  else {
-    kids.push(table([3400, 5626], T.outRows.map((r, i) => [cell([para([run(r, { bold: true })], { after: 0 })], 3400, true), cell(efOut([e.outFee, e.travel, e.stay][i], hi), 5626)])));
-    kids.push(para([run(T.outNote, { italics: true })], { before: 60 }));
-  }
-  kids.push(heading(7, T.h7)); T.excl.forEach(l => kids.push(item(l)));
+  // what the plan covers, then the other clauses: only the terms ticked for this form
   const other = e.plan === 'OTHER';   // Other plan: no commitments clause, signed by the client only
-  if (!other) { kids.push(heading(8, T.hc)); T.commit.forEach(l => kids.push(item(l))); }
-  kids.push(heading(other ? 8 : 9, T.h8)); T.gen.forEach(l => kids.push(item(l)));
-  kids.push(heading(other ? 9 : 10, T.h9));
-  kids.push(para(T.dec1));
-  if (!other) kids.push(para(T.decCommit));
-  if (e.plan === '55K') kids.push(para(T.decStd));
-  if (e.plan === 'OTHER') kids.push(para(T.decOther));
-  kids.push(para(T.dec2));
+  if (N.cov) {
+    kids.push(heading(N.cov, T.h3));
+    const work = ([k, t]) => k === 'stdNot' ? item([run(T.notIncl, { bold: true }), run(T.stdNot)]) : item(t);
+    const isWork = x => /^std|^strat/.test(x[0]), mine = P.cov.filter(isWork), cmp = P.cmp || [];
+    const parts = other ? [[T.other, mine]] : e.plan === '55K' ? [[T.std, mine], [T.strat, cmp]] : [[T.std, cmp], [T.strat, mine]];
+    if (other && !e.ticks) parts[0][1] = lines(e.scope).map(l => ['', l]);
+    parts.filter(x => x[1].length).forEach(([t, a], i) => { kids.push(para([run(t, { bold: true })], { before: i ? 80 : 0, after: 50, keepNext: true })); a.forEach(x => kids.push(work(x))); });
+    P.cov.filter(x => !isWork(x)).forEach(x => kids.push(para([run(x[1], { italics: true })], { before: 40 })));
+  }
+  if (N.appear) { kids.push(heading(N.appear, T.h4)); kids.push(para(P.appear.map(x => x[1]).join(' '))); }
+  if (N.pay) { kids.push(heading(N.pay, T.h5)); P.pay.forEach(x => kids.push(item(x[1]))); }
+  if (N.out) {
+    kids.push(heading(N.out, T.h6));
+    if (!P.out.length) kids.push(para(hi ? 'इस मामले में लागू नहीं।' : 'Not applicable in this matter.'));
+    const rows = P.out.filter(x => x[0] !== 'outNote'), v = { 'out.0': e.outFee, 'out.1': e.travel, 'out.2': e.stay };
+    if (rows.length) kids.push(table([3400, 5626], rows.map(([k, t]) => [cell([para([run(t, { bold: true })], { after: 0 })], 3400, true), cell(efOut(v[k], hi), 5626)])));
+    if (P.out.some(x => x[0] === 'outNote')) kids.push(para([run(T.outNote, { italics: true })], { before: 60 }));
+  }
+  if (N.excl) { kids.push(heading(N.excl, T.h7)); P.excl.forEach(x => kids.push(item(x[1]))); }
+  if (N.com) { kids.push(heading(N.com, T.hc)); P.com.forEach(x => kids.push(item(x[1]))); }
+  if (N.gen) { kids.push(heading(N.gen, T.h8)); P.gen.forEach(x => kids.push(item(x[1]))); }
+  if (N.dec) { kids.push(heading(N.dec, T.h9)); P.dec.forEach(x => kids.push(para(fill(x[1])))); }
 
   const none = { style: D.BorderStyle.NONE, size: 0, color: 'FFFFFF' }, nb = { top: none, bottom: none, left: none, right: none };
   const sCell = (rows, al) => new D.TableCell({ width: { size: 4513, type: D.WidthType.DXA }, borders: nb, children: rows.map((r, i) => para([run(r[0], { bold: r[1] })], { align: al, after: 40, before: i === 0 ? 560 : 0 })) });
@@ -252,19 +272,36 @@ function sheetEngage(m, rec) {
   const prev = rec || efLive(m).slice(-1)[0];
   const ci = typeof clientInfo === 'function' ? clientInfo(m.clients) : {};
   const oppGuess = ((m.title || '').split(/\s+(?:v\.?|vs\.?|versus)\s+/i)[1] || '').trim();
-  const st = { plan: prev ? prev.plan : '75K', lang: prev ? prev.lang : 'en', apply: true,
-    out: prev ? (prev.outApplies != null ? !!prev.outApplies : !!(prev.outFee || prev.travel || prev.stay)) : false,   // outstation appearance applies in this case?
-    scope: prev && prev.plan === 'OTHER' ? prev.scope : '', fee: prev ? prev.fee || '' : '', dateFee: prev ? prev.dateFee || '' : '' };
+  // a new form starts with nothing chosen: no plan, no term. Opening a form already made shows what was chosen for it.
+  const st = { plan: rec ? rec.plan : '', lang: prev ? prev.lang : 'en', apply: true, ticks: new Set(), cmpOpen: false, detOpen: false,
+    fee: rec ? rec.fee || '' : '', dateFee: rec ? rec.dateFee || '' : '' };
+  if (rec) { const out = rec.outApplies != null ? !!rec.outApplies : !!(rec.outFee || rec.travel || rec.stay);
+    (rec.ticks || efGroups(rec.plan, false).filter(x => x.id !== 'out' || out).flatMap(x => x.items.map(i => i[0]))).forEach(k => st.ticks.add(k)); }
   if (prev && prev.paper) PAPER_NOW.engage = prev.paper; else delete PAPER_NOW.engage;
   const v0 = {
     ef_client: prev ? prev.client : withDesc(m.clients, st.lang === 'hi'), ef_addr: prev ? prev.address : (ci.address || ''), ef_phone: prev ? prev.phone : [ci.phone || m.phone, ci.email || m.email].filter(Boolean).join(' / '),
     ef_matter: prev ? prev.matter : (m.stage === 'consult' && / – consultation$/.test(m.title || '') ? '' : m.stage === 'consult' ? (m.notes || '') : [m.title, [m.type, m.caseNo].filter(Boolean).join(' ')].filter(Boolean).join(' — ')), ef_court: prev ? prev.court : (m.court || ''), ef_opp: prev ? prev.opp : oppGuess,
     ef_date: todayIso(), ef_out: prev ? prev.outFee || '' : '', ef_travel: prev ? prev.travel || '' : '', ef_stay: prev ? prev.stay || '' : '' };
-  const keep = () => { const v = {}; document.querySelectorAll('#efform [id^="ef_"]').forEach(el => { v[el.id] = el.value; }); st.apply = $('#ef_apply')?.checked ?? st.apply; if (st.plan === 'OTHER') { st.scope = v.ef_scope ?? st.scope; st.fee = v.ef_fee ?? st.fee; st.dateFee = v.ef_dfee ?? st.dateFee; } return v; };
+  const keep = () => { const v = {}; document.querySelectorAll('#efform [id^="ef_"]').forEach(el => { v[el.id] = el.value; }); st.apply = $('#ef_apply')?.checked ?? st.apply; st.cmpOpen = $('#ef_cmp')?.open ?? st.cmpOpen; st.detOpen = $('#ef_det')?.open ?? st.detOpen; if (st.plan === 'OTHER') { st.fee = v.ef_fee ?? st.fee; st.dateFee = v.ef_dfee ?? st.dateFee; } return v; };
   const restore = v => Object.entries(v).forEach(([id, val]) => { const el = $('#' + id); if (el && val !== undefined) el.value = val; });
-  const chip = (k, label, cur, attr) => `<button type="button" class="chip ${cur === k ? 'on' : ''}" data-${attr}="${k}">${label}</button>`;
+  const OUT_IN = { 'out.0': ['ef_out', 'Amount per day, e.g. 5000'], 'out.1': ['ef_travel', 'e.g. At actuals, AC 2-tier'], 'out.2': ['ef_stay', 'e.g. At actuals'] };
+  const groups = () => efGroups(st.plan, st.lang === 'hi');
+  const visible = () => groups().flatMap(x => x.items.map(i => i[0]));
+  const ticked = x => x.items.filter(i => st.ticks.has(i[0])).length;
+  const plain = t => t.replace('{(C)}', '').replace(/in Clause \{[CMP]\}/, 'above').replace(/खंड \{[CMP]\} में/, 'ऊपर');   // the clause number is put in when printed
+  const group = x => { const rows = x.items.map(([k, t]) => `<label class="efterm"><input type="checkbox" data-eft="${k}"><span>${esc(plain(t))}</span></label>${OUT_IN[k] ? `<input class="in efterm-in" id="${OUT_IN[k][0]}" placeholder="${esc(OUT_IN[k][1])}" aria-label="${esc(t)}" data-efo="${k}">` : ''}`).join('');
+    const head = `<b>${esc(x.t)}</b><small data-efn="${x.id}"></small>`, all = `<button type="button" class="linkbtn" data-efall="${x.id}"></button>`;
+    return x.id === 'cmp' ? `<details class="efgroup" id="ef_cmp" ${st.cmpOpen ? 'open' : ''}><summary>${head}<em>Other plan's work, only if you want it printed for comparison</em></summary>${all}${rows}</details>` : `<div class="efgroup"><div class="efghead"><div>${head}</div>${all}</div>${rows}</div>`; };
+  const paint = () => {   // ticks and counts, without redrawing the sheet
+    document.querySelectorAll('[data-eft]').forEach(i => { i.checked = st.ticks.has(i.dataset.eft); });
+    document.querySelectorAll('[data-efo]').forEach(i => { i.hidden = !st.ticks.has(i.dataset.efo); });
+    let n = 0, tot = 0;
+    groups().forEach(x => { const c = ticked(x); if (x.id !== 'cmp') { n += c; tot += x.items.length; }
+      const s = document.querySelector(`[data-efn="${x.id}"]`); if (s) s.textContent = c + ' of ' + x.items.length + ' ticked';
+      const b = document.querySelector(`[data-efall="${x.id}"]`); if (b) b.textContent = c === x.items.length ? 'Clear' : 'Tick all'; });
+    const s = $('#ef_total'); if (s) s.textContent = n + ' of ' + tot + ' terms ticked';
+  };
   const draw = () => {
-    if (st.plan === 'OTHER' && !st.scope) st.scope = efStdScope(st.lang === 'hi');
     const f = (id, label, ph, ta) => `<div class="field"><label for="${id}">${label}</label>${ta ? `<textarea class="in" id="${id}" rows="${ta}" placeholder="${esc(ph || '')}"></textarea>` : `<input class="in" id="${id}" placeholder="${esc(ph || '')}">`}</div>`;
     openSheet(`<div class="s-head"><div><small style="color:var(--saffron-ink)">${esc(matterRef(m))} · engagement form</small><h1>${esc(m.title || m.clients)}</h1></div><button class="x" data-act="close" aria-label="Close">${I.x}</button></div>
       <form id="efform" class="grp" style="gap:12px">
@@ -272,16 +309,15 @@ function sheetEngage(m, rec) {
           <div class="efplans">${[['55K', 'Standard', '₹55,000', '+ ₹1,000 / date'], ['75K', 'Strategic', '₹75,000', '+ ₹1,500 / date'], ['OTHER', 'Any other plan', 'Your fee', 'Standard work']].map(([k, n, f1, f2]) =>
             `<button type="button" class="efplan ${st.plan === k ? 'on' : ''}" data-efp="${k}"><small>${k === 'OTHER' ? 'Other' : 'Plan ' + k}</small><b>${n}</b><span>${f1}</span><em>${f2}</em></button>`).join('')}</div>
           ${st.plan === 'OTHER' ? `<div class="two"><div class="field"><label for="ef_fee">FEE PER CASE (₹)</label><input class="in" id="ef_fee" inputmode="numeric" placeholder="e.g. 25000"></div><div class="field"><label for="ef_dfee">DATE FEE PER DATE (₹)</label><input class="in" id="ef_dfee" inputmode="numeric" placeholder="e.g. 1000"></div></div>
-            <div class="field"><label>WORK INCLUDED <small>(same as the Standard plan · fixed)</small></label><ul class="hint" style="margin:4px 0 0;padding-left:18px">${efStdScope(st.lang === 'hi').split('\n').map(l => `<li>${esc(l)}</li>`).join('')}</ul></div>
-            <p class="hint" style="margin:0">The form for this plan leaves out Clause 8 (Our commitments) and is signed by the client only.</p>` : ''}
+<p class="hint" style="margin:0">The form for this plan has no “Our commitments” clause and is signed by the client only.</p>` : ''}
           <div class="field"><label>LANGUAGE OF THE FORM</label><div class="seg efseg">${[['en', 'English'], ['hi', 'हिंदी']].map(([k, n]) => `<button type="button" class="${st.lang === k ? 'on' : ''}" data-efl="${k}">${n}</button>`).join('')}</div></div></div>
-        <div class="efsec"><span class="lbl">2 · Client and matter</span>
+        <div class="efsec"><span class="lbl">2 · Terms and conditions</span>
+          <p class="hint" style="margin:0">Tick each term you want in this form. A term left unticked is not printed, and the clauses are numbered again.${st.plan ? '' : ' <b style="color:var(--saffron-ink)">Choose the plan first to see its work and the client’s declaration.</b>'}</p>
+          <div class="eftot"><b id="ef_total"></b><span><button type="button" class="linkbtn" data-efall="*">Tick everything</button> <button type="button" class="linkbtn" data-efall="-">Clear everything</button></span></div>
+          ${groups().map(group).join('')}</div>
+        <details class="efsec efdet" id="ef_det" ${st.detOpen ? 'open' : ''}><summary><span class="lbl">3 · Printed at the top</span><b>${esc((v0.ef_client || '').split('\n')[0] || 'Client name blank')}</b><small>${esc(v0.ef_matter || '')}${v0.ef_matter ? '' : '<span style="color:var(--saffron-ink)">Matter / case is blank</span>'}</small><em>Taken from the matter. Tap to check or change.</em></summary>
           ${f('ef_client', 'CLIENT NAME')}${f('ef_addr', 'ADDRESS', '', 2)}${f('ef_phone', 'PHONE / E-MAIL')}
-          ${f('ef_matter', 'MATTER / CASE', 'e.g. Bail application – FIR 286/2026, P.S. Vibhuti Khand', 2)}${f('ef_court', 'HON\'BLE COURT / FORUM', 'e.g. High Court, Lucknow Bench')}${f('ef_opp', 'OPPOSITE PARTY')}</div>
-        <div class="efsec"><span class="lbl">3 · Outstation (outside Lucknow)</span>
-          <div class="toggles"><label><span>Outstation appearance applies in this case</span><input type="checkbox" id="efo_yes" data-efx="out" ${st.out ? 'checked' : ''}></label></div>
-          ${st.out ? `<p class="hint" style="margin:0">Type an amount (e.g. 5000) or words (e.g. At actuals). Leave blank to fill by hand on the printout.</p>
-          ${f('ef_out', 'APPEARANCE FEE PER DAY (₹)', 'e.g. 5000')}${f('ef_travel', 'TRAVEL', 'e.g. At actuals, AC 2-tier')}${f('ef_stay', 'STAY', 'e.g. At actuals')}` : '<p class="hint" style="margin:0">Not applicable — the form will say so, and bills will leave out the outstation term.</p>'}</div>
+          ${f('ef_matter', 'MATTER / CASE', 'e.g. Bail application – FIR 286/2026, P.S. Vibhuti Khand', 2)}${f('ef_court', 'HON\'BLE COURT / FORUM', 'e.g. High Court, Lucknow Bench')}${f('ef_opp', 'OPPOSITE PARTY')}</details>
         <div class="efsec"><span class="lbl">4 · Print</span>
           <div class="field"><label for="ef_date">DATE ON THE FORM</label><input class="in" type="date" id="ef_date"></div>
           ${paperSwitch('engage')}
@@ -289,18 +325,23 @@ function sheetEngage(m, rec) {
         <button class="save" type="submit">${rec ? 'Save and remake form' : 'Make engagement form'}</button>
         <button type="button" class="linkbtn" data-efx="back">‹ Back to Fees &amp; payments</button>
       </form>`);
-    restore(Object.assign({}, v0, { ef_scope: st.scope, ef_fee: st.fee, ef_dfee: st.dateFee }));
+    restore(Object.assign({}, v0, { ef_fee: st.fee, ef_dfee: st.dateFee })); paint();
     $('#efform').onsubmit = submit;
   };
   async function submit(ev) {
     ev.preventDefault();
     const v = keep();
+    if (!st.plan) return toast('Choose the plan first');
+    const seen = visible(), ticks = seen.filter(k => st.ticks.has(k)), out = ['out.0', 'out.1', 'out.2'].some(k => ticks.includes(k));
+    if (!ticks.length) return toast('Tick at least one term');
     if (st.plan === 'OTHER' && !num(v.ef_fee)) return toast('Enter the fee for the other plan');
+    const none = groups().filter(x => x.id !== 'cmp' && x.id !== 'out' && !ticked(x)).map(x => '• ' + x.t);
+    if (none.length && !confirm('Nothing is ticked under:\n' + none.join('\n') + '\n\nThe form will be printed without these. Make it?')) return;
     const e = rec || { id: uid() };
-    Object.assign(e, { plan: st.plan, lang: st.lang, paper: paperOf('engage'), date: v.ef_date || todayIso(), ref: matterRef(m),
+    Object.assign(e, { ticks, plan: st.plan, lang: st.lang, paper: paperOf('engage'), date: v.ef_date || todayIso(), ref: matterRef(m),
       client: v.ef_client.trim(), address: v.ef_addr.trim(), phone: v.ef_phone.trim(), matter: v.ef_matter.trim(), court: v.ef_court.trim(), opp: v.ef_opp.trim(),
-      outApplies: st.out, outFee: st.out ? (v.ef_out ?? v0.ef_out ?? '').trim() : '', travel: st.out ? (v.ef_travel ?? v0.ef_travel ?? '').trim() : '', stay: st.out ? (v.ef_stay ?? v0.ef_stay ?? '').trim() : '',
-      fee: st.plan === 'OTHER' ? num(v.ef_fee) : EF_PLANS[st.plan].fee, dateFee: st.plan === 'OTHER' ? num(v.ef_dfee) : EF_PLANS[st.plan].date, scope: st.plan === 'OTHER' ? efStdScope(st.lang === 'hi') : '' });   // Other plan: the Standard plan's work, fixed
+      outApplies: out, outFee: ticks.includes('out.0') ? v.ef_out.trim() : '', travel: ticks.includes('out.1') ? v.ef_travel.trim() : '', stay: ticks.includes('out.2') ? v.ef_stay.trim() : '',
+      fee: st.plan === 'OTHER' ? num(v.ef_fee) : EF_PLANS[st.plan].fee, dateFee: st.plan === 'OTHER' ? num(v.ef_dfee) : EF_PLANS[st.plan].date, scope: st.plan === 'OTHER' ? efStdScope(st.lang === 'hi') : '' }); 
     if (!e.state) e.state = 'Made';
     let note = '';
     change(() => { freezeRef(m); m.engage = m.engage || []; if (!rec) m.engage.push(e);
@@ -314,15 +355,21 @@ function sheetEngage(m, rec) {
   }
   draw();
   $('#sheet-root').onclick = ev => {
+    const all = ev.target.closest('[data-efall]');
+    if (all) { ev.preventDefault(); const k = all.dataset.efall, x = groups().find(y => y.id === k);
+      if (k === '-') st.ticks.clear(); else if (k === '*') groups().filter(y => y.id !== 'cmp' && y.id !== 'out').forEach(y => y.items.forEach(i => st.ticks.add(i[0])));
+      else { const full = ticked(x) === x.items.length; x.items.forEach(i => full ? st.ticks.delete(i[0]) : st.ticks.add(i[0])); }
+      return paint(); }
     const b = ev.target.closest('[data-efp],[data-efl],[data-efx]'); if (!b) return;
     const v = keep();
     if (b.dataset.efx === 'back') return sheetFees(m);
-    if (b.dataset.efx === 'std') { st.scope = efStdScope(st.lang === 'hi'); }
-    if (b.dataset.efx === 'out') { st.out = b.checked; }
-    if (b.dataset.efp) { const was = st.plan; st.plan = b.dataset.efp; if (st.plan === 'OTHER' && was !== 'OTHER' && !st.scope) st.scope = efStdScope(st.lang === 'hi'); }
-    if (b.dataset.efl) { const was = st.lang; st.lang = b.dataset.efl; if (was !== st.lang && v.ef_client === withDesc(m.clients, was === 'hi')) v.ef_client = withDesc(m.clients, st.lang === 'hi'); if (st.plan === 'OTHER' && was !== st.lang && st.scope === efStdScope(was === 'hi')) st.scope = efStdScope(st.lang === 'hi'); }
-    Object.assign(v0, v); draw();
+    // another plan: its work and declaration are ticked afresh
+    if (b.dataset.efp && b.dataset.efp !== st.plan) { st.plan = b.dataset.efp; [...st.ticks].filter(k => /^(std|strat|oth$|fw$|dec)/.test(k)).forEach(k => st.ticks.delete(k)); }
+    if (b.dataset.efl) { const was = st.lang; st.lang = b.dataset.efl; if (was !== st.lang && v.ef_client === withDesc(m.clients, was === 'hi')) v.ef_client = withDesc(m.clients, st.lang === 'hi'); }
+    const top = $('#sheet-root .sheet')?.scrollTop || 0;
+    Object.assign(v0, v); draw(); const sh = $('#sheet-root .sheet'); if (sh) sh.scrollTop = top;
   };
+  $('#sheet-root').onchange = ev => { const i = ev.target.closest('[data-eft]'); if (!i) return; i.checked ? st.ticks.add(i.dataset.eft) : st.ticks.delete(i.dataset.eft); paint(); };
 }
 
 /* ---------- signed / cancel ---------- */
@@ -418,7 +465,7 @@ function sheetEngageMark(m, id, what) {
   };
 }
 
-/* ---------- More › Engagement form: pick a matter, or a new client (client page → consultation → form) ---------- */
+/* ---------- More › Engagement form: pick the matter; client details and consultation have their own buttons ---------- */
 function sheetEngagePick() {
   window.__efFromMore = false;
   const ms = live().slice().sort((a, b) => (b.u || 0) - (a.u || 0));
@@ -432,12 +479,8 @@ function sheetEngagePick() {
       ${waiting.map(([m, e]) => { const d = Math.max(0, Math.round((new Date(todayIso()) - new Date(e.date)) / 864e5)); return `<div class="efwait">
         <div><b>${esc((typeof clientName === 'function' ? clientName(m.clients) : m.clients) || m.title || '')}</b><small>${esc(mref(m))} · ${e.plan === 'OTHER' ? 'Other plan ' + rupees(e.fee) : 'Plan ' + e.plan}${e.lang === 'hi' ? ' · हिंदी' : ''} · made ${dmy(e.date)} · ${d ? d + ' day' + (d > 1 ? 's' : '') + ' pending' : 'today'}</small></div>
         <div class="efwbtn"><label class="act blue">Upload signed copy<input type="file" accept="image/*,.pdf,application/pdf" data-efup="${m.id}|${e.id}" hidden></label><button type="button" class="act" style="background:var(--chip)" data-efw="share" data-v="${m.id}|${e.id}">Share again</button><button type="button" class="act" style="background:var(--chip);color:var(--red)" data-efw="ne" data-v="${m.id}|${e.id}">Did not engage</button></div></div>`; }).join('')}</div>` : ''}
-    <div class="grp" style="gap:8px">
-      <button class="save" data-efnew="1" style="width:100%">1 · New client – not in the app yet</button>
-      <p class="hint" style="margin:0 0 4px">Fill his details once; a consultation matter opens with its reference, then the form.</p>
-      <button class="ghost" data-efcl="1" style="width:100%;border-color:var(--hc);color:var(--hc)">2 · Existing client – new matter</button>
-      <p class="hint" style="margin:0 0 4px">Pick the client; a fresh consultation matter opens with his saved details. Matter / case is left blank for the new case.</p></div>
-    <span class="lbl">3 · Existing matter <small style="text-transform:none;letter-spacing:0;font-weight:500">(form for a case already in the app)</small></span>
+    <span class="lbl">Choose the matter</span>
+    <p class="hint" style="margin:0">New client or new case? First use “Client details” and “Consultation” in More; the matter then appears here.</p>
     <label class="search" style="border:2px solid var(--line)">${I.search}<input type="search" id="efpk_q" placeholder="Search name, matter, ref."></label>
     <div class="flist" id="efpk_list"></div>`);
   draw(''); $('#efpk_q').oninput = ev => draw(ev.target.value);
@@ -454,30 +497,37 @@ function sheetEngagePick() {
     if (w) { const [m, e] = pair(w.dataset.v); if (!m || !e) return;
       if (w.dataset.efw === 'ne') { window.__efFromMore = true; return sheetEngageMark(m, e.id, 'void'); }
       w.textContent = 'Preparing…'; try { await efShareAgain(m, e); } catch (er) { toast('Could not share: ' + er.message); } w.textContent = 'Share again'; return; }
-    if (ev.target.closest('[data-efnew]')) { window.__efNext = Date.now(); return sheetNewClient(); }
-    if (ev.target.closest('[data-efcl]')) return sheetEngageClient();
     const b = ev.target.closest('[data-efpick]'); if (b) { const m = find(b.dataset.efpick); if (m) sheetEngage(m); }
   };
 }
-/* 2 · existing client, new matter: pick the client, open a fresh consultation, then the form */
-function sheetEngageClient() {
+/* ---------- More › Client details, and More › Consultation: pick the client ---------- */
+function sheetPickClient(kind) {
+  const consult = kind === 'consult';
   const gs = clientGroups().filter(g => g.key !== '(no client name)').sort((a, b) => a.name.localeCompare(b.name));
   const ini = n => esc(String(n || '?').replace(/^(M\/s\.?|Smt\.?|Shri|Sri|Dr\.?|Mr\.?|Mrs\.?)\s+/i, '').split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase());
   const row = g => `<button class="frow" data-efcg="${esc(g.key)}"><span class="ficon" style="background:var(--hc-soft);color:var(--hc)">${ini(g.name)}</span><span class="fname">${esc(g.name)}<small>${g.ms.length} matter${g.ms.length === 1 ? '' : 's'}${g.phone ? ' · ' + esc(g.phone) : ''}</small></span></button>`;
-  openSheet(`<div class="s-head"><div><small>Engagement form</small><h1>Existing client – new matter</h1></div><button class="x" data-act="close" aria-label="Close">${I.x}</button></div>
+  openSheet(`<div class="s-head"><div><small>More</small><h1>${consult ? 'Consultation' : 'Client details'}</h1></div><button class="x" data-act="close" aria-label="Close">${I.x}</button></div>
+    ${consult ? '<p class="hint" style="margin:0">Pick the client. A fresh consultation matter opens with its reference.</p>' : '<button class="save" data-efcn="1" style="width:100%">+ New client</button><p class="hint" style="margin:0">Or pick a client to see or change his details.</p>'}
     <label class="search" style="border:2px solid var(--line)">${I.search}<input type="search" id="efcl_q" placeholder="Search client"></label>
-    <div class="flist" id="efcl_list"></div><button class="linkbtn" data-efcb="1">‹ Back</button>`);
+    <div class="flist" id="efcl_list"></div>`);
   const draw = q => { const k = String(q || '').toLowerCase().trim(); const hit = k ? gs.filter(g => (g.name + ' ' + (g.phone || '')).toLowerCase().includes(k)) : gs;
-    $('#efcl_list').innerHTML = hit.slice(0, 60).map(row).join('') || '<p class="empty">No client found. Use “New client” instead.</p>'; };
+    $('#efcl_list').innerHTML = hit.slice(0, 60).map(row).join('') || `<p class="empty">No client found.${consult ? ' Add him first in More › Client details.' : ''}</p>`; };
   draw(''); $('#efcl_q').oninput = ev => draw(ev.target.value);
   $('#sheet-root').onclick = ev => {
-    if (ev.target.closest('[data-efcb]')) return sheetEngagePick();
+    if (ev.target.closest('[data-efcn]')) return sheetNewClient(true);
     const b = ev.target.closest('[data-efcg]'); if (!b) return;
     const g = gs.find(x => x.key === b.dataset.efcg); if (!g) return;
-    if (!confirm('Open a new consultation matter for ' + g.name + ' and make his engagement form?')) return;
-    window.__efNext = Date.now(); startConsultation(g.name, '');
+    consult ? sheetConsultFor(g) : sheetClientEdit(g.key);
   };
 }
+function sheetConsultFor(g) {
+  openSheet(`<div class="s-head"><div><small>Consultation</small><h1>${esc(g.name)}</h1></div><button class="x" data-act="close" aria-label="Close">${I.x}</button></div>
+    <form id="efcs" class="grp" style="gap:12px"><div class="field"><label for="efcs_about">What he has come for</label><input class="in" id="efcs_about" placeholder="e.g. FIR lodged against him; wants anticipatory bail"></div>
+    <button class="save" type="submit">Open consultation matter</button><button type="button" class="linkbtn" data-efcb="1">‹ Back</button></form>`);
+  $('#efcs').onsubmit = ev => { ev.preventDefault(); const about = $('#efcs_about').value.trim(); closeSheet(); startConsultation(g.name, about); };
+  $('#sheet-root').onclick = ev => { if (ev.target.closest('[data-efcb]')) sheetPickClient('consult'); };
+}
+document.addEventListener('click', ev => { const b = ev.target.closest('[data-act="cldetails"],[data-act="consultmore"]'); if (b) sheetPickClient(b.dataset.act === 'consultmore' ? 'consult' : 'details'); });
 document.addEventListener('click', ev => { if (ev.target.closest('[data-act="efmore"]')) sheetEngagePick(); });
 
 /* ---------- the list shown on the Fees page, and the reminder at "Fee received" ---------- */
@@ -548,7 +598,7 @@ const VAK_FILE = ['forms/Vakalatnama_General.docx', 'Vakalatnama_General.docx'];
 async function vakBlob() { const r = await fetch(VAK_FILE[0]); if (!r.ok) throw new Error('file not found'); return r.blob(); }
 function sheetVakalat() {
   openSheet(`<div class="s-head"><div><small>More</small><h1>Vakalatnama</h1></div><button class="x" data-act="close" aria-label="Close">${I.x}</button></div>
-    <p class="hint" style="margin:0">Your blank vakalatnama (Sri Saurabh Misra, Enroll No. UP-8083/2007, AOR No. B/S-0533/2012), corrected wording. Its contents are part and parcel of the engagement form (Clause 9).</p>
+    <p class="hint" style="margin:0">Your blank vakalatnama (Sri Saurabh Misra, Enroll No. UP-8083/2007, AOR No. B/S-0533/2012), corrected wording. Its contents are part and parcel of the engagement form (when that general term is ticked).</p>
     <div class="efsec"><div class="efwait"><div><b>Vakalatnama (General)</b><small>Word (.docx) · 1 page</small></div>
       <div class="efwbtn"><button type="button" class="act blue" data-vk="word">Open in Word</button><button type="button" class="act" style="background:var(--chip)" data-vk="share">Share</button><button type="button" class="act" style="background:var(--chip)" data-vk="dl">Download</button></div></div></div>
     <p class="hint">Open in Word saves a fresh blank copy (named with today's date) in OneDrive › SM Chambers data › Forms, ready to fill in and print.</p>`);
