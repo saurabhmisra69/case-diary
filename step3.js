@@ -114,6 +114,25 @@ VIEWS.clients = function () {
    which is where bills, reminders and sharing read them. */
 const CI_FIELDS = [['phone', 'Mobile', 'tel', '10-digit mobile'], ['whatsapp', 'WhatsApp no.', 'tel', 'blank = same as mobile'], ['email', 'Email', 'email', 'for bills, receipts and updates'],
   ['altName', 'Alternate contact – name', 'text', 'e.g. son, pairokar'], ['altPhone', 'Alternate mobile', 'tel', '10-digit mobile'], ['pan', 'PAN / GSTIN', 'text', 'for bills and TDS']];
+/* Aadhaar: kept with the client's details only (never copied to matters, bills or anything shared); shown as XXXX XXXX 1234 until tapped */
+const aadhaarDigits = s => String(s || '').replace(/\D/g, '');
+const aadhaarFmt = s => aadhaarDigits(s).replace(/(\d{4})(?=\d)/g, '$1 ');
+function aadhaarSum(s) {   // the check digit every Aadhaar number carries (Verhoeff)
+  const P = [1, 5, 7, 6, 2, 8, 3, 0, 9, 4]; let c = 0;
+  const mul = (a, b) => a < 5 ? (b < 5 ? (a + b) % 5 : 5 + (a + b - 5) % 5) : (b < 5 ? 5 + (a - 5 - b + 5) % 5 : (a - b + 5) % 5);
+  [...aadhaarDigits(s)].reverse().forEach((x, i) => { let v = +x; for (let k = 0; k < i % 8; k++) v = P[v]; c = mul(c, v); });
+  return c === 0;
+}
+/* blank is allowed; otherwise 12 digits, and a question if the number looks mistyped */
+function aadhaarOk(v) {
+  if (!String(v || '').trim()) return true;
+  if (aadhaarDigits(v).length !== 12 || /[^\d\s-]/.test(v)) { toast('Aadhaar No. must have 12 digits', 4000); return false; }
+  return (/^[2-9]/.test(aadhaarDigits(v)) && aadhaarSum(v)) || confirm('This Aadhaar number does not look right. Please check it with the card.\n\nSave it anyway?');
+}
+const aadhaarField = (id, v) => `<div class="field"><label for="${id}">Aadhaar No. <small>(optional)</small></label><input class="in" id="${id}" name="aadhaar" inputmode="numeric" maxlength="14" autocomplete="off" value="${esc(aadhaarFmt(v))}" placeholder="12 digits"></div>`;
+document.addEventListener('input', e => { if (e.target.name === 'aadhaar' && e.target.selectionStart === e.target.value.length) e.target.value = aadhaarFmt(e.target.value).slice(0, 14); });
+document.addEventListener('click', e => { const b = e.target.closest('[data-aadhaar]'); if (!b) return; const n = aadhaarFmt((((S.data || {}).meta || {}).clientInfo || {})[b.dataset.aadhaar]?.aadhaar), on = b.textContent === 'Hide';
+  b.previousElementSibling.textContent = on ? 'XXXX XXXX ' + n.slice(-4) : n; b.textContent = on ? 'Show' : 'Hide'; });
 const CI_TO_MATTER = ['phone', 'whatsapp', 'email', 'altName', 'altPhone'];
 function clientInfo(name) {
   const k = clientKey(name), saved = (S.data?.meta?.clientInfo || {})[k] || {}, ms = live().filter(m => clientKey(m.clients) === k).sort((a, b) => (b.u || 0) - (a.u || 0));
@@ -144,7 +163,7 @@ function sheetClient(k) {
   const ci = clientInfo(gr.name), wa = phoneDigits(ci.whatsapp || ci.phone || gr.phone);
   const r = (l, v) => v ? `<span>${l}</span><b>${v}</b>` : '';
   openSheet(`<div class="s-head"><div><small style="color:var(--hc)">Client${gr.ms.find(m => m.clientCode) ? ' · ' + esc(gr.ms.find(m => m.clientCode).clientCode) : ''}</small><h1>${esc(gr.name)}</h1></div><button class="x" data-act="close" aria-label="Close">${I.x}</button></div>
-    <div class="kv">${r('Also known as', esc(gr.aka.join(', ')))}${isFirm(gr.name) ? '' : r((REL_OPTS.find(x => x[0] === ci.rel) || [, 'Son / daughter / wife of'])[1], esc(ci.relName || '')) + r('Age', num(ci.age) ? 'about ' + num(ci.age) + ' years' : '')}${r('Mobile', ci.phone ? `<a href="tel:${esc(ci.phone)}">${esc(ci.phone)}</a>` : '')}${r('WhatsApp', ci.whatsapp ? esc(ci.whatsapp) : '')}${r('Email', ci.email ? `<a href="mailto:${esc(ci.email)}">${esc(ci.email)}</a>` : '')}${r('Alternate' + (ci.altName ? ' (' + esc(ci.altName) + ')' : ''), ci.altPhone ? `<a href="tel:${esc(ci.altPhone)}">${esc(ci.altPhone)}</a>` : '')}${r('Address', esc(ci.address || '').replace(/\n/g, '<br>'))}${r('PAN / GSTIN', esc(ci.pan || ''))}${r('Notes', esc(ci.notes || ''))}<span>Matters</span><b>${gr.ms.length}</b><span>Fees received</span><b>${rupees(recd)}</b><span>Fees pending</span><b style="color:${due ? 'var(--saffron-ink)' : 'inherit'}">${rupees(due)}</b></div>
+    <div class="kv">${r('Also known as', esc(gr.aka.join(', ')))}${isFirm(gr.name) ? '' : r((REL_OPTS.find(x => x[0] === ci.rel) || [, 'Son / daughter / wife of'])[1], esc(ci.relName || '')) + r('Age', num(ci.age) ? 'about ' + num(ci.age) + ' years' : '')}${r('Mobile', ci.phone ? `<a href="tel:${esc(ci.phone)}">${esc(ci.phone)}</a>` : '')}${r('WhatsApp', ci.whatsapp ? esc(ci.whatsapp) : '')}${r('Email', ci.email ? `<a href="mailto:${esc(ci.email)}">${esc(ci.email)}</a>` : '')}${r('Alternate' + (ci.altName ? ' (' + esc(ci.altName) + ')' : ''), ci.altPhone ? `<a href="tel:${esc(ci.altPhone)}">${esc(ci.altPhone)}</a>` : '')}${r('Address', esc(ci.address || '').replace(/\n/g, '<br>'))}${r('Aadhaar No.', ci.aadhaar ? `<span>XXXX XXXX ${esc(aadhaarDigits(ci.aadhaar).slice(-4))}</span> <button type="button" class="linkbtn" data-aadhaar="${esc(gr.key)}" style="margin:0;padding:0 6px">Show</button>` : '')}${r('PAN / GSTIN', esc(ci.pan || ''))}${r('Notes', esc(ci.notes || ''))}<span>Matters</span><b>${gr.ms.length}</b><span>Fees received</span><b>${rupees(recd)}</b><span>Fees pending</span><b style="color:${due ? 'var(--saffron-ink)' : 'inherit'}">${rupees(due)}</b></div>
     <div class="two" style="margin-top:8px"><button class="ghost" data-act="ciedit" data-k="${esc(gr.key)}" style="margin:0">Edit client details</button><button class="act primary" data-act="consult" data-k="${esc(gr.key)}" style="min-height:44px">${gr.ms.length ? '+ New consultation' : 'Start consultation'}</button></div>
     <div class="two" style="margin-top:10px">${wa ? `<a class="act wa" style="min-height:48px" href="https://wa.me/${wa}" target="_blank" rel="noopener">${I.wa}WhatsApp ${esc(gr.name.split(' ')[0])}</a>` : '<span></span>'}<button class="act blue" data-act="shareclient" data-k="${esc(gr.key)}" style="min-height:48px">Share…</button></div>
     ${typeof clientCallsHtml === 'function' ? clientCallsHtml(gr.key) : ''}
@@ -164,6 +183,7 @@ function sheetClientEdit(k) {
       ${f('email', ...CI_FIELDS[2].slice(1))}
       <div class="two">${f('altName', ...CI_FIELDS[3].slice(1))}${f('altPhone', ...CI_FIELDS[4].slice(1))}</div>
       <div class="field"><label for="ce_address">Address <small>(printed on bills)</small></label><textarea class="in" id="ce_address" name="address" rows="3">${esc(ci.address || '')}</textarea></div>
+      ${aadhaarField('ce_aadhaar', ci.aadhaar)}
       ${f('pan', ...CI_FIELDS[5].slice(1))}
       <div class="field"><label for="ce_notes">Notes about the client</label><textarea class="in" id="ce_notes" name="notes" rows="2" placeholder="e.g. refers clients; prefers calls after 7 pm">${esc(ci.notes || '')}</textarea></div>
       <div class="toggles"><label><span>Put this mobile, WhatsApp and email on all ${gr.ms.length} of the client's matters <small>(off = only where blank)</small></span><input type="checkbox" id="ce_all" checked></label></div>
@@ -172,6 +192,7 @@ function sheetClientEdit(k) {
   $('#sheet-root').onclick = e => { if (e.target.closest('[data-ce]')) sheetClient(k); };
   $('#ce_form').onsubmit = e => { e.preventDefault();
     const fd = Object.fromEntries(new FormData(e.target).entries()); for (const x in fd) fd[x] = String(fd[x]).trim();
+    if (!aadhaarOk(fd.aadhaar)) return;
     const all = $('#ce_all').checked, newName = fd.name.replace(/\s+/g, ' '), aka = fd.aka.split(/\n|;/).map(x => x.trim()).filter(Boolean);
     let newKey = k;
     change(d => {
@@ -186,7 +207,7 @@ function sheetClientEdit(k) {
       }
       if (d.meta.clientList && d.meta.clientList[newKey]) d.meta.clientList[newKey] = Object.assign({}, d.meta.clientList[newKey], { name: newName });
       setAliases(d, newName, aka.filter(a => baseKey(a) !== baseKey(newName)));
-      const info = {}; for (const [id] of CI_FIELDS) if (fd[id]) info[id] = fd[id]; if (fd.address) info.address = fd.address; if (fd.notes) info.notes = fd.notes;
+      const info = {}; for (const [id] of CI_FIELDS) if (fd[id]) info[id] = fd[id]; if (fd.address) info.address = fd.address; if (fd.notes) info.notes = fd.notes; if (fd.aadhaar) info.aadhaar = aadhaarDigits(fd.aadhaar);
       if (!isFirm(newName)) for (const id of ['rel', 'relName', 'age']) if (fd[id]) info[id] = id === 'age' ? String(num(fd[id]) || '') : fd[id];
       d.meta.clientInfo = Object.assign({}, d.meta.clientInfo, { [newKey]: info });
       live().filter(m => clientKey(m.clients) === newKey).forEach(m => { let ch = false;

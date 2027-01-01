@@ -711,8 +711,11 @@ function sheetPickClient(kind) {
 function sheetConsultFor(g) {
   openSheet(`<div class="s-head"><div><small>Consultation</small><h1>${esc(g.name)}</h1></div><button class="x" data-act="close" aria-label="Close">${I.x}</button></div>
     <form id="efcs" class="grp" style="gap:12px"><div class="field"><label for="efcs_about">What he has come for</label><input class="in" id="efcs_about" placeholder="e.g. FIR lodged against him; wants anticipatory bail"></div>
+    ${clientInfo(g.name).aadhaar ? '' : aadhaarField('efcs_aadhaar')}
     <button class="save" type="submit">Open consultation matter</button><button type="button" class="linkbtn" data-efcb="1">‹ Back</button></form>`);
-  $('#efcs').onsubmit = ev => { ev.preventDefault(); const about = $('#efcs_about').value.trim(); closeSheet(); startConsultation(g.name, about); };
+  $('#efcs').onsubmit = ev => { ev.preventDefault(); const about = $('#efcs_about').value.trim(), a = ($('#efcs_aadhaar')?.value || '').trim(); if (!aadhaarOk(a)) return;
+    if (a) change(d => { d.meta = d.meta || {}; const k = clientKey(g.name); d.meta.clientInfo = Object.assign({}, d.meta.clientInfo, { [k]: Object.assign({}, (d.meta.clientInfo || {})[k], { aadhaar: aadhaarDigits(a) }) }); });
+    closeSheet(); startConsultation(g.name, about); };
   $('#sheet-root').onclick = ev => { if (ev.target.closest('[data-efcb]')) sheetPickClient('consult'); };
 }
 document.addEventListener('click', ev => { const b = ev.target.closest('[data-act="cldetails"],[data-act="consultmore"]'); if (b) sheetPickClient(b.dataset.act === 'consultmore' ? 'consult' : 'details'); });

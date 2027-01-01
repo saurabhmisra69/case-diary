@@ -107,7 +107,8 @@ function sheetNewClient(mode) {   // true: from More › Client details, saves t
       <div class="field"><label for="nc_email">Email</label><input class="in" id="nc_email" type="email"></div>
       <div class="two"><div class="field"><label for="nc_altName">Alternate contact – name</label><input class="in" id="nc_altName"></div><div class="field"><label for="nc_altPhone">Alternate mobile</label><input class="in" id="nc_altPhone" type="tel"></div></div>
       <div class="field"><label for="nc_address">Address</label><textarea class="in" id="nc_address" rows="2"></textarea></div>
-      <div class="field"><label for="nc_pan">PAN / GSTIN</label><input class="in" id="nc_pan"></div>
+      ${aadhaarField('nc_aadhaar')}
+      ${only ? '<div class="field"><label for="nc_pan">PAN / GSTIN</label><input class="in" id="nc_pan"></div>' : ''}
       <div class="field"><label for="nc_notes">Referred by / notes</label><textarea class="in" id="nc_notes" rows="2"></textarea></div>
       ${only ? '<button class="save" type="submit">Save client</button></form>' : `<div class="field"><label for="nc_about">What he has come for <small>(for the consultation)</small></label><input class="in" id="nc_about" placeholder="e.g. FIR lodged against him; wants anticipatory bail"></div>
       <button class="save" type="submit">Save and start consultation</button><button type="button" class="ghost" data-nc="only">Save client only</button></form>`}`);
@@ -115,7 +116,7 @@ function sheetNewClient(mode) {   // true: from More › Client details, saves t
     const form = $('#nc_form'), box = id => $('#nc_' + id).closest('.field'), wrap = el => el.parentElement === form ? el : el.parentElement;
     $('.sheet h1').textContent = 'Consultation: new client';
     const more = document.createElement('details'); more.innerHTML = '<summary style="cursor:pointer;font-weight:700">More details <small style="font-weight:500;color:var(--muted)">(optional, can be added later)</small></summary><div class="grp" style="gap:12px;margin-top:12px"></div>';
-    const keep = [wrap(box('name')), $('#nc_same'), wrap(box('phone')), wrap(box('address')), wrap(box('about'))], btns = [...form.querySelectorAll(':scope > button')];
+    const keep = [wrap(box('name')), $('#nc_same'), wrap(box('phone')), wrap(box('address')), wrap(box('aadhaar')), wrap(box('about'))], btns = [...form.querySelectorAll(':scope > button')];
     [...form.children].filter(c => !keep.includes(c) && !btns.includes(c)).forEach(c => more.lastElementChild.append(c));
     form.append(...keep, more, ...btns); btns[0].textContent = 'Save and open consultation'; if (btns[1]) btns[1].remove();
   }
@@ -123,7 +124,7 @@ function sheetNewClient(mode) {   // true: from More › Client details, saves t
   nm.oninput = () => { const k = clientKey(nm.value), g = k && clientGroups().find(x => x.key === k); $('#nc_same').textContent = g ? 'Already a client: ' + g.name + ' (' + g.ms.length + ' matter' + (g.ms.length === 1 ? '' : 's') + '). Saving adds these details to him.' : ''; };
   const save = startConsult => {
     const name = nm.value.trim().replace(/\s+/g, ' '); if (!name) return toast('Enter the client’s name');
-    const v = id => ($('#nc_' + id).value || '').trim();
+    const v = id => ($('#nc_' + id)?.value || '').trim(); if (!aadhaarOk(v('aadhaar'))) return;
     change(d => {
       d.meta = d.meta || {};
       const k = clientKey(name);
@@ -131,6 +132,7 @@ function sheetNewClient(mode) {   // true: from More › Client details, saves t
       const aka = v('aka').split(/\n|;/).map(x => x.trim()).filter(Boolean); if (aka.length) setAliases(d, name, [...aliasesOf(name), ...aka]);
       const old = (d.meta.clientInfo || {})[clientKey(name)] || {}, info = { ...old };
       for (const f of ['phone', 'whatsapp', 'email', 'altName', 'altPhone', 'address', 'pan', 'notes']) if (v(f)) info[f] = v(f);
+      if (v('aadhaar')) info.aadhaar = aadhaarDigits(v('aadhaar'));
       if (!isFirm(name)) for (const f of ['rel', 'relName', 'age']) if (v(f)) info[f] = f === 'age' ? String(num(v(f)) || '') : v(f);
       d.meta.clientInfo = Object.assign({}, d.meta.clientInfo, { [clientKey(name)]: info });
     });
