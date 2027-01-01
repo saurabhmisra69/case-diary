@@ -1,5 +1,5 @@
 /* Offline support: keeps the app itself available without internet. Case data is never cached here. */
-const CACHE = 'case-diary-v1.128.1';
+const CACHE = 'case-diary-v1.129.0';
 const SHELL = ['./', 'index.html', 'welcome.js', 'icons/emblem.webp', 'app.css', 'app.js', 'paper.js', 'guard.js', 'files.js', 'step3.js', 'datefee.js', 'sort.js', 'drafts.js', 'ai.js', 'ease.js', 'viewer.js', 'voice.js', 'dictate.js', 'prevdates.js', 'stay.js', 'calls.js', 'further.js', 'casefile.js', 'board.js', 'holidays.js', 'jfees.js', 'connected.js', 'pending.js', 'vakfor.js', 'registers.js', 'casenames.js', 'bills.js', 'refs.js', 'engage.js', 'money.js', 'practice.js', 'insight.js', 'comms.js', 'assist.js', 'research.js', 'acts.js', 'codes.js', 'facts.js', 'stages.js', 'hclist.js', 'shotread.js', 'details.js', 'hindi.js', 'lib/jszip.min.js', 'lib/docx.umd.js', 'manifest.webmanifest', 'posters/Litigation_Types_English_A4.pdf', 'posters/Litigation_Types_Hindi_A4.pdf', 'posters/Consultation_English_A4.pdf', 'posters/Consultation_Hindi_A4.pdf', 'forms/Vakalatnama_General.docx', 'lib/msal-browser.min.js', 'lib/xlsx.full.min.js', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE && k !== 'cd-share').map(k => caches.delete(k)))).then(() => self.clients.claim())); });
@@ -18,6 +18,7 @@ self.addEventListener('fetch', e => {
     return;
   }
   if (e.request.method !== 'GET') return;
+  if (u.pathname.includes('/posters/8k/')) return; // large print pictures: straight from the network, never cached
   const sameOrigin = u.origin === location.origin;
   const fonts = /fonts\.(googleapis|gstatic)\.com$/.test(u.hostname);
   if (!sameOrigin && !fonts) return; // Microsoft sign-in and OneDrive go straight to the network

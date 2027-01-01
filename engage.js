@@ -694,19 +694,26 @@ function efFillOut(m, t) {
 /* ---------- More › Fee plans: the take-home poster (A4, black and white), English and Hindi ---------- */
 const FEE_PLAN_PDF = { en: ['posters/Litigation_Types_English_A4.pdf', 'Types of Litigation – Saurabh Misra & Associates (English).pdf'], hi: ['posters/Litigation_Types_Hindi_A4.pdf', 'Types of Litigation – Saurabh Misra & Associates (Hindi).pdf'],
   cen: ['posters/Consultation_English_A4.pdf', 'Consultation – Saurabh Misra & Associates (English).pdf'], chi: ['posters/Consultation_Hindi_A4.pdf', 'Consultation – Saurabh Misra & Associates (Hindi).pdf'] };
+/* the same three sheets as 7680 × 5431 pictures; fetched only when asked for, not kept for offline use */
+const P8 = l => ['1_Comparison', '2_Strategic', '3_Advanced_Strategic'].map(n => 'Poster_' + n + '_' + l + '_8K.png');
+const POSTER_8K = { en: P8('English'), hi: P8('Hindi') };
 async function feePlanBlob(k) { const r = await fetch(FEE_PLAN_PDF[k][0]); if (!r.ok) throw new Error('file not found'); return r.blob(); }
 function sheetFeePlans() {
-  const row = (k, label, info) => `<div class="efwait"><div><b>${label}</b><small>${info || 'A4 landscape · black and white · 3 pages · no amounts'}</small></div>
-    <div class="efwbtn"><button type="button" class="act blue" data-fp="share" data-k="${k}">Share (WhatsApp)</button><button type="button" class="act" style="background:var(--chip)" data-fp="open" data-k="${k}">Open / print</button><button type="button" class="act" style="background:var(--chip)" data-fp="dl" data-k="${k}">Download</button></div></div>`;
+  const row = (k, label, info) => `<div class="efwait"><div><b>${label}</b><small>${info || 'A4 landscape · colour · 3 pages · with fees'}</small></div>
+    <div class="efwbtn"><button type="button" class="act blue" data-fp="share" data-k="${k}">Share (WhatsApp)</button><button type="button" class="act" style="background:var(--chip)" data-fp="open" data-k="${k}">Open / print</button><button type="button" class="act" style="background:var(--chip)" data-fp="dl" data-k="${k}">Download</button>${POSTER_8K[k] ? `<button type="button" class="act" style="background:var(--chip)" data-fp="8k" data-k="${k}">8K pictures</button>` : ''}</div></div>`;
   openSheet(`<div class="s-head"><div><small>More</small><h1>Types of litigation &amp; consultation</h1></div><button class="x" data-act="close" aria-label="Close">${I.x}</button></div>
-    <p class="hint" style="margin:0">Take-home copies of your wall posters, sized for home printers. Share only with clients who have consulted you.</p>
+    <p class="hint" style="margin:0">Your wall posters in colour. “8K pictures” saves the three sheets for a printing press. Share only with clients who have consulted you.</p>
     <div class="efsec"><span class="lbl">Standard, Strategic and Advanced Strategic Litigation</span>${row('en', 'English')}${row('hi', 'हिंदी')}</div>
     <div class="efsec"><span class="lbl">Consultation – oral ₹5,500 · written ₹11,000</span>${row('cen', 'English', 'A4 portrait · black and white · 1 page')}${row('chi', 'हिंदी', 'A4 portrait · black and white · 1 page')}</div>`);
   $('#sheet-root').onclick = async ev => {
     const b = ev.target.closest('[data-fp]'); if (!b) return;
     const k = b.dataset.k, name = FEE_PLAN_PDF[k][1], t = b.textContent; b.textContent = 'Preparing…';
     try {
-      if (b.dataset.fp === 'open') { window.open(FEE_PLAN_PDF[k][0], '_blank'); }
+      if (b.dataset.fp === '8k') {
+        for (const n of POSTER_8K[k]) { const r = await fetch('posters/8k/' + n); if (!r.ok) throw new Error(n); const x = document.createElement('a'); x.href = URL.createObjectURL(await r.blob()); x.download = n; document.body.appendChild(x); x.click(); x.remove(); await new Promise(f => setTimeout(f, 700)); }
+        toast('3 pictures saved to Downloads', 4000);
+      }
+      else if (b.dataset.fp === 'open') { window.open(FEE_PLAN_PDF[k][0], '_blank'); }
       else {
         const blob = await feePlanBlob(k), files = [new File([blob], name, { type: 'application/pdf' })];
         if (b.dataset.fp === 'share' && navigator.canShare && navigator.canShare({ files })) { try { await navigator.share({ files, title: name }); } catch (er) {} }
