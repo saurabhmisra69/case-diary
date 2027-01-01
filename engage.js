@@ -8,7 +8,81 @@
 const EF_PLANS = {
   '55K': { fee: 55000, date: 1000 },
   '75K': { fee: 75000, date: 1500 },
+};   // names and amounts of the forms made before the three types of litigation below; kept so that they open and print as they were
+
+/* the three types of litigation (from 01.01.2027). The fee boxes always start blank: he types the fee, or leaves a line to fill by hand */
+const EF_TYPES = ['STD', 'STR', 'ADV'];
+const efIsNew = p => !p || EF_TYPES.includes(p);
+const efName = e => e.plan === 'OTHER' ? 'Other plan ' + rupees(e.fee) : EF_TYPES.includes(e.plan) ? EF_NEW.en.names[e.plan] + (num(e.fee) ? ' ' + rupees(e.fee) : '') : 'Plan ' + e.plan;
+const EF_NEW = {
+  en: {
+    names: { STD: 'Standard Litigation', STR: 'Strategic Litigation', ADV: 'Advanced Strategic Litigation' },
+    h2: 'Type of litigation chosen', r2: ['Type of litigation', 'Preparation included', 'Fee for the case', 'Fee for each date'],
+    prep: { STD: 'Basic Preparation', STR: 'In-depth Preparation', ADV: 'Advanced In-depth Preparation' }, lv: ['Basic Preparation', 'In-depth Preparation', 'Advanced In-depth Preparation'],
+    hMean: 'What these words mean',
+    mean: ['Basic Preparation is what your case needs to be properly filed and argued within what is agreed in this form. Every client gets it in full, whatever the fee.', 'In-depth Preparation is wider research and written preparation, done in six steps, four of them before filing. You get it only if you choose Strategic or Advanced Strategic Litigation. It is not included in Standard Litigation.', 'Advanced In-depth Preparation follows the same six steps and also prepares the other side\'s likely case, so that your case can be tested against it. You get it only if you choose Advanced Strategic Litigation. It is not included in Standard or Strategic Litigation.', 'No type of litigation is a promise that the case will be won.'],
+    hDo: 'What we will do for you',
+    s: ['Read your papers, put the facts in date order and draft the case on the facts you tell us.', 'Do the legal research your case needs, including a leading judgment where required.', 'Ask the Hon\'ble Court for interim relief where your case needs it.', 'Tell you the main strong points, weak points and risks of your case.', 'Decide the main line of your case, and change it if the case requires.', 'Answer the objections raised by the other side.', 'Prepare the evidence during trial, on the facts you tell us.'],
+    sNot: 'Not included: written legal opinion, evidence mapping (matching each fact with its proof in writing), and the use of a licensed legal database and modern legal technology.',
+    t: ['Step 1, case study and legal opinion (before filing): read every paper in detail, research the judgments, find the strong points, weak points and risks, and give you a written legal opinion.', 'Step 2, planning (before filing): choose the best grounds, advise you whether to fight, negotiate or settle, and estimate the steps, time and expenses.', 'Step 3, drafting (before filing): draft the case from the opinion, expect the other side\'s objections and keep written replies ready, and check all annexures.', 'Step 4, evidence and witnesses (before filing): match each fact with its proof in writing and prepare the examination-in-chief. Check both again before trial.', 'Step 5, Hon\'ble Court (every date): answer the other side\'s objections on every date from replies prepared in advance.', 'Step 6, review (till the final order): review the strategy after every important order and consult you.', 'We use a licensed legal database and modern legal technology. An advocate checks every result before it is used in your case.'],
+    a: ['Step 1: research several legal points and other possible grounds, and give you a written research note.', 'Step 2: write out the other side\'s likely case, and keep a second plan ready if the first does not work.', 'Step 3: test the draft against the other side\'s likely case and correct it before filing.', 'Step 4: study the other side\'s evidence point by point, and prepare a written cross-examination plan for each main witness.', 'Step 5: keep written notes of arguments ready before every important hearing.', 'Step 6: give you a written review after every important order.'],
+    aOther: 'Anything else agreed:', fw: 'The steps and their order depend on the type of case and the procedure that applies.',
+    hApp: 'Who will appear before the Hon\'ble Court', appear: ['An advocate of the chamber will attend every date.', 'Advocate Saurabh Misra will himself argue the final arguments and the important hearings (admission, interim relief and evidence).'],
+    hPay: 'Payment', pay: ['Half the case fee is to be paid now, and the other half before filing.', 'The case will be filed only after the full case fee is paid.', 'The fee for each date is to be paid before that date.',
+      'Pay only Saurabh Misra. Payment to a junior, clerk or anyone else is valid only if Saurabh Misra gives a receipt.'],
+    hOut: 'Cases outside Lucknow', out: ['Fee per day', 'Travel', 'Stay'], outNote: 'These are paid in advance, in addition to the case fee.',
+    hExcl: 'Not included in the fee', excl: ['Actual expenses: court fee, process fee, stamps, affidavit, oath commissioner or notary, typing, photocopy and certified copies.', 'Fee of a commissioner or expert.', 'Appeal, revision, review, execution, contempt, or any new application or case. These are charged separately.'],
+    hCom: 'Our promises to you', com: ['We will keep your information and papers confidential and use them only for your case, except where your case or the law requires otherwise.', 'We will not act for the other side in this case or a connected case.',
+      'We will not compromise, withdraw, admit or state anything for you without your clear instructions.', 'You will get a numbered receipt for every payment. We will tell you in writing before charging anything outside this form.',
+      'You will get a copy of everything filed and every order passed in your case.', 'After every date, we will tell you what happened, the next date and its purpose. We will ask you before every big decision.',
+      'You may speak directly to Advocate Saurabh Misra about any concern.', 'We will do everything listed for the litigation you have chosen.'],
+    hGen: 'General terms', gen: ['The fee depends on the type of case and the level of preparation. If the fee is reduced, the preparation may also be reduced, but only by agreement before we start, and never below Basic Preparation.',
+      'You may move to a higher type of litigation later. What will be added and the extra fee will be agreed in writing first.', 'If a new issue needs something outside this form, we will first explain it and its fee, and start only if you agree.',
+      'The fee is for professional services. It does not depend on the result.', 'The fee is not refunded once preparation has started.',
+      'You will give papers, information and instructions in time. We are not responsible for delay caused by not receiving them.', 'If dues are not paid, we may stop further preparation after giving you reasonable notice.',
+      'You will sign a vakalatnama. Between you and us, it is part of this form.'],
+    hDec: 'Client\'s declaration', dec: ['The type of litigation, preparation, fee and terms were explained to me and I have understood them.', 'I have chosen this litigation of my own free will.', 'I agree to pay the fee written in this form.'],
+    decT: { STD: 'I know that a written legal opinion, evidence mapping, the licensed legal database and technology, Strategic Litigation and Advanced Strategic Litigation are not included, and that I will get the full Basic Preparation.', STR: 'I know that Advanced In-depth Preparation is not included in the litigation I have chosen.', ADV: 'I have chosen this level after its extra preparation and fee were explained to me.' },
+  },
+  hi: {
+    names: { STD: 'सामान्य मुकदमेबाज़ी', STR: 'रणनीतिक मुकदमेबाज़ी', ADV: 'उन्नत रणनीतिक मुकदमेबाज़ी' },
+    h2: 'चुनी गई मुकदमेबाज़ी', r2: ['मुकदमेबाज़ी का प्रकार', 'सम्मिलित तैयारी', 'मामले की फीस', 'प्रत्येक तारीख की फीस'],
+    prep: { STD: 'बुनियादी तैयारी', STR: 'गहन तैयारी', ADV: 'उन्नत गहन तैयारी' }, lv: ['बुनियादी तैयारी', 'गहन तैयारी', 'उन्नत गहन तैयारी'],
+    hMean: 'इन शब्दों का अर्थ',
+    mean: ['बुनियादी तैयारी वह है, जो इस प्रपत्र में तय बातों के भीतर आपका मामला ठीक से दाखिल करने और उसमें बहस करने के लिए ज़रूरी है। फीस कुछ भी हो, यह हर मुवक्किल को पूरी मिलती है।', 'गहन तैयारी का अर्थ है विस्तृत शोध और लिखित तैयारी, जो छह चरणों में होती है और जिनमें से चार चरण मामला दाखिल होने से पहले पूरे होते हैं। यह केवल रणनीतिक या उन्नत रणनीतिक मुकदमेबाज़ी चुनने पर मिलती है। सामान्य मुकदमेबाज़ी में यह सम्मिलित नहीं है।', 'उन्नत गहन तैयारी में वही छह चरण होते हैं और साथ में विपक्ष का संभावित मामला भी तैयार किया जाता है, ताकि आपके मामले को उस पर परखा जा सके। यह केवल उन्नत रणनीतिक मुकदमेबाज़ी चुनने पर मिलती है। सामान्य या रणनीतिक मुकदमेबाज़ी में यह सम्मिलित नहीं है।', 'किसी भी प्रकार की मुकदमेबाज़ी मामला जीतने का वादा नहीं है।'],
+    hDo: 'हम आपके लिए क्या करेंगे',
+    s: ['आपके कागज़ात पढ़ना, तथ्यों को तारीख के क्रम में रखना और आपके बताए तथ्यों पर मामला लिखकर तैयार करना।', 'आपके मामले के लिए ज़रूरी कानूनी शोध करना, और जहाँ आवश्यक हो वहाँ प्रमुख निर्णय भी देखना।', 'जहाँ मामले में ज़रूरत हो, वहाँ माननीय न्यायालय से अंतरिम राहत माँगना।', 'आपके मामले की मुख्य मज़बूत बातें, कमज़ोर बातें और जोखिम बताना।', 'मामले की मुख्य दिशा तय करना और ज़रूरत पड़ने पर उसे बदलना।', 'विपक्ष द्वारा उठाई गई आपत्तियों का उत्तर देना।', 'आपके बताए तथ्यों पर विचारण के दौरान साक्ष्य तैयार करना।'],
+    sNot: 'सम्मिलित नहीं: लिखित कानूनी राय, साक्ष्य मिलान (प्रत्येक तथ्य का उसके प्रमाण से लिखित मिलान), तथा लाइसेंस प्राप्त विधिक डेटाबेस एवं आधुनिक विधिक तकनीक का उपयोग।',
+    t: ['चरण 1, मामले का अध्ययन एवं कानूनी राय (दाखिले से पहले): प्रत्येक कागज़ विस्तार से पढ़ना, निर्णयों पर शोध करना, मज़बूत बातें, कमज़ोर बातें और जोखिम पहचानना, और आपको लिखित कानूनी राय देना।', 'चरण 2, योजना (दाखिले से पहले): सबसे अच्छे आधार चुनना, यह सलाह देना कि मुकदमा लड़ें, बातचीत करें या समझौता, और चरणों, समय एवं खर्च का अनुमान देना।', 'चरण 3, प्रारूपण (दाखिले से पहले): कानूनी राय के आधार पर मामला लिखना, विपक्ष की संभावित आपत्तियों के लिखित उत्तर तैयार रखना, और सभी संलग्नक जाँचना।', 'चरण 4, साक्ष्य एवं गवाह (दाखिले से पहले): प्रत्येक तथ्य का उसके प्रमाण से लिखित मिलान करना और मुख्य परीक्षा तैयार करना। विचारण से पहले दोनों को दोबारा जाँचना।', 'चरण 5, माननीय न्यायालय (प्रत्येक तारीख): प्रत्येक तारीख पर विपक्ष की आपत्तियों का पहले से तैयार उत्तर देना।', 'चरण 6, समीक्षा (अंतिम आदेश तक): प्रत्येक महत्वपूर्ण आदेश के बाद रणनीति की समीक्षा करना और आपसे परामर्श करना।', 'हम लाइसेंस प्राप्त विधिक डेटाबेस और आधुनिक विधिक तकनीक का उपयोग करते हैं। आपके मामले में उपयोग से पहले प्रत्येक परिणाम की जाँच अधिवक्ता स्वयं करते हैं।'],
+    a: ['चरण 1: कई कानूनी बिंदुओं और अन्य संभावित आधारों पर शोध करना और आपको लिखित शोध नोट देना।', 'चरण 2: विपक्ष का संभावित मामला लिखकर तैयार करना, और पहली योजना सफल न होने पर दूसरी योजना तैयार रखना।', 'चरण 3: प्रारूप को विपक्ष के संभावित मामले पर परखना और दाखिले से पहले सुधारना।', 'चरण 4: विपक्ष के साक्ष्य का एक-एक बिंदु पर अध्ययन करना, और प्रत्येक मुख्य गवाह की जिरह की लिखित योजना तैयार करना।', 'चरण 5: प्रत्येक महत्वपूर्ण सुनवाई से पहले बहस के लिखित नोट तैयार रखना।', 'चरण 6: प्रत्येक महत्वपूर्ण आदेश के बाद आपको लिखित समीक्षा देना।'],
+    aOther: 'अन्य कोई बात, जो तय हुई हो:', fw: 'मामले के चरण और उनका क्रम मामले के प्रकार एवं लागू प्रक्रिया पर निर्भर करते हैं।',
+    hApp: 'माननीय न्यायालय के समक्ष कौन उपस्थित होगा', appear: ['प्रत्येक तारीख पर चैंबर के एक अधिवक्ता उपस्थित रहेंगे।', 'अंतिम बहस एवं महत्वपूर्ण सुनवाइयों (अंगीकरण, अंतरिम राहत एवं साक्ष्य) में बहस अधिवक्ता सौरभ मिश्रा स्वयं करेंगे।'],
+    hPay: 'भुगतान', pay: ['मामले की आधी फीस अभी और शेष आधी मामला दाखिल होने से पहले देनी होगी।', 'मामले की पूरी फीस मिलने के बाद ही मामला दाखिल किया जाएगा।', 'प्रत्येक तारीख की फीस उस तारीख से पहले देनी होगी।',
+      'भुगतान केवल सौरभ मिश्रा को करें। किसी जूनियर, मुंशी या अन्य व्यक्ति को किया गया भुगतान तभी मान्य होगा, जब सौरभ मिश्रा उसकी रसीद दें।'],
+    hOut: 'लखनऊ से बाहर के मामले', out: ['प्रतिदिन की फीस', 'यात्रा', 'ठहरना'], outNote: 'ये राशियाँ मामले की फीस के अतिरिक्त हैं और अग्रिम देनी होंगी।',
+    hExcl: 'फीस में सम्मिलित नहीं', excl: ['वास्तविक खर्च: न्यायालय शुल्क, तलबाना (प्रोसेस फीस), स्टाम्प, शपथपत्र, ओथ कमिश्नर या नोटरी, टाइपिंग, फोटोकॉपी एवं प्रमाणित प्रतियाँ।', 'कमिश्नर या विशेषज्ञ की फीस।', 'अपील, निगरानी, पुनर्विलोकन, निष्पादन, अवमानना, अथवा कोई नया प्रार्थना पत्र या मामला। इनकी फीस अलग होगी।'],
+    hCom: 'आपसे हमारे वादे', com: ['हम आपकी जानकारी और कागज़ात गोपनीय रखेंगे और उनका उपयोग केवल आपके मामले में करेंगे, सिवाय तब जब आपके मामले या कानून के लिए उन्हें बताना ज़रूरी हो।', 'इस मामले या इससे जुड़े किसी मामले में हम विपक्ष की ओर से पैरवी नहीं करेंगे।',
+      'आपके स्पष्ट निर्देश के बिना हम आपकी ओर से न समझौता करेंगे, न मामला वापस लेंगे, न कोई बात स्वीकार करेंगे और न कोई बयान देंगे।', 'प्रत्येक भुगतान की क्रमांकित रसीद मिलेगी। इस प्रपत्र के बाहर कोई राशि लेने से पहले हम आपको लिखित में बताएँगे।',
+      'आपके मामले में दाखिल प्रत्येक कागज़ और पारित प्रत्येक आदेश की प्रति आपको मिलेगी।', 'प्रत्येक तारीख के बाद हम बताएँगे कि क्या हुआ, अगली तारीख क्या है और वह किस लिए है। हर बड़े निर्णय से पहले हम आपसे पूछेंगे।',
+      'अपनी कोई भी बात आप सीधे अधिवक्ता सौरभ मिश्रा से कह सकते हैं।', 'आपकी चुनी हुई मुकदमेबाज़ी में लिखी हर बात हम पूरी करेंगे।'],
+    hGen: 'सामान्य शर्तें', gen: ['फीस मामले के प्रकार और तैयारी के स्तर पर निर्भर करती है। फीस कम होने पर तैयारी भी कम की जा सकती है, परंतु केवल काम शुरू होने से पहले आपसी सहमति से, और बुनियादी तैयारी से कम कभी नहीं।',
+      'आप बाद में ऊँचे स्तर की मुकदमेबाज़ी चुन सकते हैं। उसमें क्या जुड़ेगा और अतिरिक्त फीस कितनी होगी, यह पहले लिखित में तय होगा।', 'यदि किसी नए बिंदु के लिए इस प्रपत्र से बाहर कुछ करना पड़े, तो हम पहले वह बात और उसकी फीस समझाएँगे और आपकी सहमति मिलने पर ही शुरू करेंगे।',
+      'फीस व्यावसायिक सेवा की है। यह मामले के परिणाम पर निर्भर नहीं है।', 'तैयारी शुरू होने के बाद फीस वापस नहीं होगी।',
+      'आप कागज़ात, जानकारी और निर्देश समय पर देंगे। इनके न मिलने से हुई देरी के लिए हम ज़िम्मेदार नहीं होंगे।', 'बकाया न चुकाने पर हम आपको उचित सूचना देकर आगे की तैयारी रोक सकते हैं।',
+      'आप वकालतनामे पर हस्ताक्षर करेंगे। आपके और हमारे बीच वह इस प्रपत्र का भाग है।'],
+    hDec: 'मुवक्किल की घोषणा', dec: ['मुझे मुकदमेबाज़ी का प्रकार, तैयारी, फीस और शर्तें समझा दी गई हैं और मैंने इन्हें समझ लिया है।', 'मैंने यह मुकदमेबाज़ी अपनी इच्छा से चुनी है।', 'इस प्रपत्र में लिखी फीस देना मुझे स्वीकार है।'],
+    decT: { STD: 'मुझे मालूम है कि लिखित कानूनी राय, साक्ष्य मिलान, लाइसेंस प्राप्त विधिक डेटाबेस एवं तकनीक, रणनीतिक मुकदमेबाज़ी और उन्नत रणनीतिक मुकदमेबाज़ी इसमें सम्मिलित नहीं हैं, और मुझे बुनियादी तैयारी पूरी मिलेगी।', STR: 'मुझे मालूम है कि मेरी चुनी हुई मुकदमेबाज़ी में उन्नत गहन तैयारी सम्मिलित नहीं है।', ADV: 'इस स्तर की अतिरिक्त तैयारी और फीस समझाए जाने के बाद मैंने इसे चुना है।' },
+  },
 };
+/* the groups of terms, each with its own check box. Keys are fixed: add new terms at the END of a list */
+function efGroupsNew(plan, hi) {
+  const T = EF_NEW[hi ? 'hi' : 'en'], L = (id, a) => a.map((t, i) => [id + '.' + i, t]), gs = [{ id: 'mean', t: T.hMean, items: L('mean', T.mean) }];
+  if (plan) { const s = L('s', T.s); gs.push({ id: 'do', t: T.hDo + ': ' + T.names[plan], items: [...(plan === 'STD' ? [...s, ['sNot', T.sNot]] : s.slice(0, 3)), ...(plan !== 'STD' ? L('t', T.t) : []), ...(plan === 'ADV' ? [...L('a', T.a), ['aOther', T.aOther]] : []), ['fw', T.fw]] }); }
+  gs.push({ id: 'appear', t: T.hApp, items: L('appear', T.appear) }, { id: 'pay', t: T.hPay, items: L('pay', T.pay) }, { id: 'out', t: T.hOut, items: [...L('out', T.out), ['outNote', T.outNote]] },
+    { id: 'excl', t: T.hExcl, items: L('excl', T.excl) }, { id: 'com', t: T.hCom, items: L('com', T.com) }, { id: 'gen', t: T.hGen, items: L('gen', T.gen) });
+  if (plan) gs.push({ id: 'dec', t: T.hDec, items: [['dec.0', T.dec[0]], ['dec.1', T.dec[1]], ['dec.' + plan, T.decT[plan]], ['dec.2', T.dec[2]]] });
+  return gs;
+}
 
 /* ---------- Hindi amount in words ---------- */
 const HI_0_99 = ('शून्य एक दो तीन चार पाँच छह सात आठ नौ दस ग्यारह बारह तेरह चौदह पंद्रह सोलह सत्रह अठारह उन्नीस ' +
@@ -136,7 +210,8 @@ const efStdScope = hi => { const T = EF_TEXT[hi ? 'hi' : 'en']; return [...T.std
 /* ---------- every term with its own check box ----------
    A form keeps e.ticks: the keys of the terms chosen for it; only those are printed. Forms made before 01.01.2027 have no
    e.ticks and print every term, as they did then. Keys are fixed: add new terms at the END of a list, never in between. */
-function efGroups(plan, hi) {
+function efGroups(plan, hi, old) {
+  if (!old && efIsNew(plan)) return efGroupsNew(plan, hi);
   const T = EF_TEXT[hi ? 'hi' : 'en'], L = (id, a) => a.map((t, i) => [id + '.' + i, t]);
   const std = [...L('std', T.stdList), ['stdNot', T.notIncl + T.stdNot]], strat = L('strat', T.stratList), other = plan === 'OTHER', gs = [];
   if (plan) gs.push({ id: 'cov', t: T.h3 + ' — ' + (other ? T.pOther : plan === '55K' ? T.std : T.strat), items: [...(plan === '75K' ? strat : std), ...(other ? [['oth', T.otherNote]] : []), ['fw', T.framework]] });
@@ -178,7 +253,7 @@ function efChildren(D, e, head) {
   const lines = s => val(s).split('\n').map(x => x.trim()).filter(Boolean);
   const blankLine = '____________________________________';
 
-  const { out: P, no: N, fill } = efPrint(e);
+  const fresh = efIsNew(e.plan), { out: P, no: N, fill } = fresh ? { out: {}, no: {} } : efPrint(e);
   const kids = [...head];
   kids.push(para([run(T.title, { bold: true, size: 30 })], { align: D.AlignmentType.CENTER, before: 60, after: 60 }));
   kids.push(para([run(T.ref + ': ' + (e.ref || 'SM/________'), { bold: true }), run('\t' + T.date + ': ' + (e.date ? dmy(e.date) : '____________'), { bold: true })], { tabs: [{ type: D.TabStopType.RIGHT, position: W }], after: 120 }));
@@ -189,6 +264,28 @@ function efChildren(D, e, head) {
   const det = [e.client, e.address, e.phone, e.matter, e.court, e.opp];
   kids.push(table([2600, 6426], T.rows.map((r, i) => [cell([para([run(r, { bold: true })], { after: 0 })], 2600, true), cell(lines(det[i]).length ? lines(det[i]).map(l => para(l, { after: 0 })) : [para(blankLine, { after: 0 })], 6426)])));
 
+  const other = e.plan === 'OTHER';
+  if (fresh) {   // the three types of litigation: only the chosen one is printed, with the fee agreed for this client
+    const X = EF_NEW[hi ? 'hi' : 'en'], money = n => num(n) ? efAmt(num(n), hi) : efBlank;
+    kids.push(heading(2, X.h2));
+    kids.push(table([2600, 6426], [X.names[e.plan], X.prep[e.plan], money(e.fee), money(e.dateFee)].map((v, k) => [cell([para([run(X.r2[k], { bold: true })], { after: 0 })], 2600, true), cell([para([run((k ? '' : '☑  ') + v, { bold: k !== 1 })], { after: 0 })], 6426)])));
+    let n = 2;
+    for (const g of efGroupsNew(e.plan, hi)) {
+      const a = g.items.filter(x => e.ticks.includes(x[0])); if (!a.length) continue;
+      kids.push(heading(++n, g.id === 'do' ? X.hDo : g.t));
+      if (g.id === 'do') {
+        const lv = [/^s/, /^t\./, /^a/];
+        lv.forEach((re, k) => { const b = a.filter(x => re.test(x[0])); if (!b.length) return;
+          kids.push(para([run(X.lv[k], { bold: true })], { before: k ? 70 : 0, after: 50, keepNext: true }));
+          b.forEach(x => kids.push(item(x[0] === 'aOther' ? x[1] + ' ' + (val(e.otherWork) || blankLine) : x[1]))); });
+        if (a.some(x => x[0] === 'fw')) kids.push(para([run(X.fw, { italics: true })], { before: 50 }));
+      } else if (g.id === 'out') {
+        const v = { 'out.0': e.outFee, 'out.1': e.travel, 'out.2': e.stay }, rows = a.filter(x => v[x[0]] !== undefined && x[0] !== 'outNote');
+        if (rows.length) kids.push(table([2600, 6426], rows.map(([k, t]) => [cell([para([run(t, { bold: true })], { after: 0 })], 2600, true), cell(efOut(v[k], hi), 6426)])));
+        if (a.some(x => x[0] === 'outNote')) kids.push(para([run(X.outNote, { italics: true })], { before: 60 }));
+      } else a.forEach(x => kids.push(item(x[1])));
+    }
+  } else {
   // 2. plan chosen
   kids.push(heading(2, T.h2));
   const box = on => on ? '☑  ' : '☐  ';
@@ -202,7 +299,7 @@ function efChildren(D, e, head) {
   kids.push(table([3009, 3009, 3008], [[planCell('55K', T.p55, 55000, 1000, T.t55), planCell('75K', T.p75, 75000, 1500, T.t75), planCell('OTHER', T.pOther, oFee, oRate, fill(T.tOther))]]));
 
   // what the plan covers, then the other clauses: only the terms ticked for this form
-  const other = e.plan === 'OTHER';   // Other plan: no commitments clause, signed by the client only
+  // Other plan: no commitments clause, signed by the client only
   if (N.cov) {
     kids.push(heading(N.cov, T.h3));
     const work = ([k, t]) => k === 'stdNot' ? item([run(T.notIncl, { bold: true }), run(T.stdNot)]) : item(t);
@@ -225,6 +322,7 @@ function efChildren(D, e, head) {
   if (N.com) { kids.push(heading(N.com, T.hc)); P.com.forEach(x => kids.push(item(x[1]))); }
   if (N.gen) { kids.push(heading(N.gen, T.h8)); P.gen.forEach(x => kids.push(item(x[1]))); }
   if (N.dec) { kids.push(heading(N.dec, T.h9)); P.dec.forEach(x => kids.push(para(fill(x[1])))); }
+  }
 
   const none = { style: D.BorderStyle.NONE, size: 0, color: 'FFFFFF' }, nb = { top: none, bottom: none, left: none, right: none };
   const sCell = (rows, al) => new D.TableCell({ width: { size: 4513, type: D.WidthType.DXA }, borders: nb, children: rows.map((r, i) => para([run(r[0], { bold: r[1] })], { align: al, after: 40, before: i === 0 ? 560 : 0 })) });
@@ -237,7 +335,7 @@ function efChildren(D, e, head) {
 /* ---------- a form made on its own, without any matter (More › Engagement form) ----------
    Kept in meta.engageFree (joined entry by entry when two devices sync, see merge in app.js); files go to SM Chambers data › Forms.
    efFree() stands in for the matter, so making, sharing, signing and cancelling work the same way. */
-const efFree = () => ({ free: true, id: 'free', ref: 'Engagement form', clients: '', title: 'Plan, terms and conditions', hearings: [],
+const efFree = () => ({ free: true, id: 'free', ref: 'Engagement form', clients: '', title: 'Litigation, fee and terms', hearings: [],
   get engage() { const d = S.data.meta = S.data.meta || {}; return d.engageFree = d.engageFree || []; }, set engage(v) { S.data.meta.engageFree = v; } });
 const efMatter = id => id === 'free' ? efFree() : find(id);
 async function formsDir() { try { return await getItem(drivePath(DIARY_DIR + '/Forms')); } catch (er) { return makeFolder((await getItem(drivePath(DIARY_DIR))).id, 'Forms'); } }
@@ -249,7 +347,7 @@ async function makeEngageDoc(m, e) {
   const doc = new D.Document({ creator: 'Saurabh Misra', styles: { default: { document: { run: { font: e.lang === 'hi' ? 'Mangal' : 'Times New Roman', size: 22 } } } },
     sections: [{ properties: { page: pageFor(e.paper || 'A4', 'A4', { top: 900, bottom: 1080, left: 1440, right: 1440 }) }, footers: { default: footer }, children: kids }] });
   const blob = await D.Packer.toBlob(doc);
-  const name = cleanName('Engagement Form ' + (e.plan === 'OTHER' ? 'Other plan' : 'Plan ' + e.plan) + (e.lang === 'hi' ? ' Hindi' : '') + ' ' + dmy(e.date) + (m.free ? ' ' + ((e.client || '').split('\n')[0].slice(0, 40) + ' ' + e.id.slice(-4)).trim() : '') + (e.state === 'Cancelled' ? ' CANCELLED' : '')) + '.docx';
+  const name = cleanName('Engagement Form ' + (e.plan === 'OTHER' ? 'Other plan' : EF_TYPES.includes(e.plan) ? EF_NEW.en.names[e.plan] : 'Plan ' + e.plan) + (e.lang === 'hi' ? ' Hindi' : '') + ' ' + dmy(e.date) + (m.free ? ' ' + ((e.client || '').split('\n')[0].slice(0, 40) + ' ' + e.id.slice(-4)).trim() : '') + (e.state === 'Cancelled' ? ' CANCELLED' : '')) + '.docx';
   let itemId = '', where = '';
   if (m.free || m.folderId) { try { const dir = m.free ? await formsDir() : await feeFolder(m, true); itemId = (await uploadFile(dir.id, new File([blob], name), name)).id; where = dir.name; } catch (er) {} }
   return { blob, name, itemId, where };
@@ -257,8 +355,8 @@ async function makeEngageDoc(m, e) {
 
 /* ---------- the matter's plan sets its fees ---------- */
 function efApplyFees(m, e) {
-  const fee = e.plan === 'OTHER' ? num(e.fee) : EF_PLANS[e.plan].fee, rate = e.plan === 'OTHER' ? num(e.dateFee) : EF_PLANS[e.plan].date;
-  const label = 'Professional fee — ' + (e.plan === 'OTHER' ? 'other plan' : 'Plan ' + e.plan) + ' (engagement form)';
+  const fee = EF_PLANS[e.plan] ? EF_PLANS[e.plan].fee : num(e.fee), rate = EF_PLANS[e.plan] ? EF_PLANS[e.plan].date : num(e.dateFee);
+  const label = 'Professional fee — ' + (e.plan === 'OTHER' ? 'other plan' : EF_TYPES.includes(e.plan) ? EF_NEW.en.names[e.plan] : 'Plan ' + e.plan) + ' (engagement form)';
   m.agreedParts = m.agreedParts || [];
   const mine = m.agreedParts.find(p => p.ef), others = m.agreedParts.filter(p => !p.ef);
   let note = '';
@@ -284,16 +382,17 @@ function sheetEngage(m, rec) {
   const st = { plan: rec ? rec.plan : '', lang: prev ? prev.lang : 'en', apply: true, ticks: new Set(), cmpOpen: false, detOpen: false,
     fee: rec ? rec.fee || '' : '', dateFee: rec ? rec.dateFee || '' : '' };
   if (rec) { const out = rec.outApplies != null ? !!rec.outApplies : !!(rec.outFee || rec.travel || rec.stay);
-    (rec.ticks || efGroups(rec.plan, false).filter(x => x.id !== 'out' || out).flatMap(x => x.items.map(i => i[0]))).forEach(k => st.ticks.add(k)); }
+    (rec.ticks || efGroups(rec.plan, false, !efIsNew(rec.plan)).filter(x => x.id !== 'out' || out).flatMap(x => x.items.map(i => i[0]))).forEach(k => st.ticks.add(k)); }
   if (prev && prev.paper) PAPER_NOW.engage = prev.paper; else delete PAPER_NOW.engage;
   const v0 = {
     ef_client: prev ? prev.client : m.free ? '' : withDesc(m.clients, st.lang === 'hi'), ef_addr: prev ? prev.address : (ci.address || ''), ef_phone: prev ? prev.phone : [ci.phone || m.phone, ci.email || m.email].filter(Boolean).join(' / '),
     ef_matter: prev ? prev.matter : m.free ? '' : (m.stage === 'consult' && / – consultation$/.test(m.title || '') ? '' : m.stage === 'consult' ? (m.notes || '') : [m.title, [m.type, m.caseNo].filter(Boolean).join(' ')].filter(Boolean).join(' — ')), ef_court: prev ? prev.court : (m.court || ''), ef_opp: prev ? prev.opp : oppGuess,
-    ef_date: todayIso(), ef_out: prev ? prev.outFee || '' : '', ef_travel: prev ? prev.travel || '' : '', ef_stay: prev ? prev.stay || '' : '' };
-  const keep = () => { const v = {}; document.querySelectorAll('#efform [id^="ef_"]').forEach(el => { v[el.id] = el.value; }); st.apply = $('#ef_apply')?.checked ?? st.apply; st.cmpOpen = $('#ef_cmp')?.open ?? st.cmpOpen; st.detOpen = $('#ef_det')?.open ?? st.detOpen; if (st.plan === 'OTHER') { st.fee = v.ef_fee ?? st.fee; st.dateFee = v.ef_dfee ?? st.dateFee; } return v; };
+    ef_date: todayIso(), ef_out: prev ? prev.outFee || '' : '', ef_travel: prev ? prev.travel || '' : '', ef_stay: prev ? prev.stay || '' : '', ef_other: rec ? rec.otherWork || '' : '' };
+  const old = !!(rec && !efIsNew(rec.plan));   // a form made with the earlier plans opens with its own wording
+  const keep = () => { const v = {}; document.querySelectorAll('#efform [id^="ef_"]').forEach(el => { v[el.id] = el.value; }); st.apply = $('#ef_apply')?.checked ?? st.apply; st.cmpOpen = $('#ef_cmp')?.open ?? st.cmpOpen; st.detOpen = $('#ef_det')?.open ?? st.detOpen; if ($('#ef_fee')) { st.fee = v.ef_fee ?? st.fee; st.dateFee = v.ef_dfee ?? st.dateFee; } return v; };
   const restore = v => Object.entries(v).forEach(([id, val]) => { const el = $('#' + id); if (el && val !== undefined) el.value = val; });
-  const OUT_IN = { 'out.0': ['ef_out', 'Amount per day, e.g. 5000'], 'out.1': ['ef_travel', 'e.g. At actuals, AC 2-tier'], 'out.2': ['ef_stay', 'e.g. At actuals'] };
-  const groups = () => efGroups(st.plan, st.lang === 'hi');
+  const OUT_IN = { 'out.0': ['ef_out', 'Amount per day, e.g. 5000'], 'out.1': ['ef_travel', 'e.g. At actuals, AC 2-tier'], 'out.2': ['ef_stay', 'e.g. At actuals'], aOther: ['ef_other', 'Type it, or leave blank to fill by hand'] };
+  const groups = () => efGroups(st.plan, st.lang === 'hi', old);
   const visible = () => groups().flatMap(x => x.items.map(i => i[0]));
   const ticked = x => x.items.filter(i => st.ticks.has(i[0])).length;
   const plain = t => t.replace('{(C)}', '').replace(/in Clause \{[CMP]\}/, 'above').replace(/खंड \{[CMP]\} में/, 'ऊपर');   // the clause number is put in when printed
@@ -314,14 +413,17 @@ function sheetEngage(m, rec) {
     openSheet(`<div class="s-head"><div><small style="color:var(--saffron-ink)">${m.free ? 'Engagement form' : esc(matterRef(m)) + ' · engagement form'}</small><h1>${esc(m.title || m.clients)}</h1></div><button class="x" data-act="close" aria-label="Close">${I.x}</button></div>
       ${m.free && !rec && efMadeCount() ? `<button type="button" class="linkbtn" data-efx="made" style="text-align:left">Forms already made (${efMadeCount()}) ›</button>` : ''}
       <form id="efform" class="grp" style="gap:12px">
-        <div class="efsec"><span class="lbl">1 · Plan</span>
+        ${old ? `        <div class="efsec"><span class="lbl">1 · Plan</span>
           <div class="efplans">${[['55K', 'Standard', '₹55,000', '+ ₹1,000 / date'], ['75K', 'Strategic', '₹75,000', '+ ₹1,500 / date'], ['OTHER', 'Any other plan', 'Your fee', 'Standard work']].map(([k, n, f1, f2]) =>
             `<button type="button" class="efplan ${st.plan === k ? 'on' : ''}" data-efp="${k}"><small>${k === 'OTHER' ? 'Other' : 'Plan ' + k}</small><b>${n}</b><span>${f1}</span><em>${f2}</em></button>`).join('')}</div>
           ${st.plan === 'OTHER' ? `<div class="two"><div class="field"><label for="ef_fee">FEE PER CASE (₹)</label><input class="in" id="ef_fee" inputmode="numeric" placeholder="e.g. 25000"></div><div class="field"><label for="ef_dfee">DATE FEE PER DATE (₹)</label><input class="in" id="ef_dfee" inputmode="numeric" placeholder="e.g. 1000"></div></div>
-<p class="hint" style="margin:0">The form for this plan has no “Our commitments” clause and is signed by the client only.</p>` : ''}
+<p class="hint" style="margin:0">The form for this plan has no “Our commitments” clause and is signed by the client only.</p>` : ''}` : `<div class="efsec"><span class="lbl">1 · Type of litigation</span>
+          <div class="eftypes">${EF_TYPES.map(k => `<button type="button" class="efplan ${st.plan === k ? 'on' : ''}" data-efp="${k}"><b>${EF_NEW[st.lang].names[k]}</b><em>${EF_NEW[st.lang].prep[k]}</em></button>`).join('')}</div>
+          ${st.plan ? `<div class="two"><div class="field"><label for="ef_fee">FEE FOR THE CASE (₹)</label><input class="in" id="ef_fee" inputmode="numeric" placeholder="blank = fill by hand"></div><div class="field"><label for="ef_dfee">FEE FOR EACH DATE (₹)</label><input class="in" id="ef_dfee" inputmode="numeric" placeholder="blank = fill by hand"></div></div>
+            <p class="hint" style="margin:0">Type the fee agreed with this client, or leave it blank to fill by hand on the printed form.</p>` : ''}`}
           <div class="field"><label>LANGUAGE OF THE FORM</label><div class="seg efseg">${[['en', 'English'], ['hi', 'हिंदी']].map(([k, n]) => `<button type="button" class="${st.lang === k ? 'on' : ''}" data-efl="${k}">${n}</button>`).join('')}</div></div></div>
         <div class="efsec"><span class="lbl">2 · Terms and conditions</span>
-          <p class="hint" style="margin:0">Tick each term you want in this form. A term left unticked is not printed, and the clauses are numbered again.${st.plan ? '' : ' <b style="color:var(--saffron-ink)">Choose the plan first to see its work and the client’s declaration.</b>'}</p>
+          <p class="hint" style="margin:0">Tick each term you want in this form. A term left unticked is not printed, and the clauses are numbered again.${st.plan ? '' : ` <b style="color:var(--saffron-ink)">${old ? 'Choose the plan first.' : 'Choose the type of litigation first to see what it includes and the client’s declaration.'}</b>`}</p>
           <div class="eftot"><b id="ef_total"></b><span><button type="button" class="linkbtn" data-efall="*">Tick everything</button> <button type="button" class="linkbtn" data-efall="-">Clear everything</button></span></div>
           ${groups().map(group).join('')}</div>
         <details class="efsec efdet" id="ef_det" ${st.detOpen ? 'open' : ''}><summary><span class="lbl">3 · Printed at the top</span><b>${esc((v0.ef_client || '').split('\n')[0] || (m.free ? 'Client and case: optional' : 'Client name blank'))}</b><small>${esc(v0.ef_matter || '')}${v0.ef_matter || m.free ? '' : '<span style="color:var(--saffron-ink)">Matter / case is blank</span>'}</small><em>${m.free ? 'Left blank, lines are printed to fill by hand. Tap to type them.' : 'Taken from the matter. Tap to check or change.'}</em></summary>
@@ -330,7 +432,7 @@ function sheetEngage(m, rec) {
         <div class="efsec"><span class="lbl">4 · Print</span>
           <div class="field"><label for="ef_date">DATE ON THE FORM</label><input class="in" type="date" id="ef_date"></div>
           ${paperSwitch('engage')}
-          ${m.free ? '' : `<div class="toggles"><label><span>Set this plan's fee and date fee on the matter</span><input type="checkbox" id="ef_apply" ${st.apply ? 'checked' : ''}></label></div>`}</div>
+          ${m.free ? '' : `<div class="toggles"><label><span>Set this fee and date fee on the matter</span><input type="checkbox" id="ef_apply" ${st.apply ? 'checked' : ''}></label></div>`}</div>
         <button class="save" type="submit">${rec ? 'Save and remake form' : 'Make engagement form'}</button>
         ${m.free && !rec ? '' : `<button type="button" class="linkbtn" data-efx="back">‹ ${m.free ? 'Forms already made' : 'Back to Fees &amp; payments'}</button>`}
       </form>`);
@@ -343,7 +445,7 @@ function sheetEngage(m, rec) {
   async function submit(ev) {
     ev.preventDefault();
     const v = keep();
-    if (!st.plan) return toast('Choose the plan first');
+    if (!st.plan) return toast(old ? 'Choose the plan first' : 'Choose the type of litigation first');
     const seen = visible(), ticks = seen.filter(k => st.ticks.has(k)), out = ['out.0', 'out.1', 'out.2'].some(k => ticks.includes(k));
     if (!ticks.length) return toast('Tick at least one term');
     if (st.plan === 'OTHER' && !num(v.ef_fee)) return toast('Enter the fee for the other plan');
@@ -353,13 +455,13 @@ function sheetEngage(m, rec) {
     Object.assign(e, { ticks, plan: st.plan, lang: st.lang, paper: paperOf('engage'), date: v.ef_date || todayIso(), ref: m.free ? '' : matterRef(m), u: Date.now(),
       client: v.ef_client.trim(), address: v.ef_addr.trim(), phone: v.ef_phone.trim(), matter: v.ef_matter.trim(), court: v.ef_court.trim(), opp: v.ef_opp.trim(),
       outApplies: out, outFee: ticks.includes('out.0') ? v.ef_out.trim() : '', travel: ticks.includes('out.1') ? v.ef_travel.trim() : '', stay: ticks.includes('out.2') ? v.ef_stay.trim() : '',
-      fee: st.plan === 'OTHER' ? num(v.ef_fee) : EF_PLANS[st.plan].fee, dateFee: st.plan === 'OTHER' ? num(v.ef_dfee) : EF_PLANS[st.plan].date, scope: st.plan === 'OTHER' ? efStdScope(st.lang === 'hi') : '' }); 
+      otherWork: ticks.includes('aOther') ? v.ef_other.trim() : '', fee: EF_PLANS[st.plan] ? EF_PLANS[st.plan].fee : num(v.ef_fee), dateFee: EF_PLANS[st.plan] ? EF_PLANS[st.plan].date : num(v.ef_dfee), scope: st.plan === 'OTHER' ? efStdScope(st.lang === 'hi') : '' }); 
     if (!e.state) e.state = 'Made';
     let note = '';
     change(() => { freezeRef(m); m.engage = m.engage || []; if (!rec) m.engage.push(e);
       if (m.stage === 'consult' && / – consultation$/.test(m.title || '') && e.matter) m.title = (typeof clientName === 'function' ? clientName(m.clients) : m.clients) + ' – ' + e.matter.split('\n')[0];
       if (st.apply && !m.free) note = efApplyFees(m, e);
-      logChange(m, 'Engagement form ' + (rec ? 'remade' : 'made') + ': ' + (e.plan === 'OTHER' ? 'other plan ' + rupees(e.fee) : 'Plan ' + e.plan) + (e.lang === 'hi' ? ' (Hindi)' : '')); touch(m); });
+      logChange(m, 'Engagement form ' + (rec ? 'remade' : 'made') + ': ' + efName(e) + (e.lang === 'hi' ? ' (Hindi)' : '')); touch(m); });
     if (note) toast(note, 5000);
     openSheet(`<div class="s-head"><div><small>${esc(mref(m))}</small><h1>Making engagement form…</h1></div></div>`);
     try { const r = await makeEngageDoc(m, e); if (r.itemId) change(() => { e.fileId = r.itemId; e.fileName = r.name; e.u = Date.now(); touch(m); }); m.free ? docReady(m, r, 'Form ready', () => sheetEngagePick(), 'Forms already made') : docReady(m, r, 'Engagement form'); }
@@ -377,7 +479,8 @@ function sheetEngage(m, rec) {
     if (b.dataset.efx === 'made') return sheetEngagePick();
     if (b.dataset.efx === 'back') return m.free ? sheetEngagePick() : sheetFees(m);
     // another plan: its work and declaration are ticked afresh
-    if (b.dataset.efp && b.dataset.efp !== st.plan) { st.plan = b.dataset.efp; [...st.ticks].filter(k => /^(std|strat|oth$|fw$|dec)/.test(k)).forEach(k => st.ticks.delete(k)); }
+    if (!old && b.dataset.efp && b.dataset.efp !== st.plan) { st.plan = b.dataset.efp; const seen = visible(); [...st.ticks].filter(k => !seen.includes(k)).forEach(k => st.ticks.delete(k)); }
+    if (old && b.dataset.efp && b.dataset.efp !== st.plan) { st.plan = b.dataset.efp; [...st.ticks].filter(k => /^(std|strat|oth$|fw$|dec)/.test(k)).forEach(k => st.ticks.delete(k)); }
     if (b.dataset.efl) { const was = st.lang; st.lang = b.dataset.efl; if (was !== st.lang && v.ef_client === withDesc(m.clients, was === 'hi')) v.ef_client = withDesc(m.clients, st.lang === 'hi'); }
     const top = $('#sheet-root .sheet')?.scrollTop || 0;
     Object.assign(v0, v); draw(); const sh = $('#sheet-root .sheet'); if (sh) sh.scrollTop = top;
@@ -493,9 +596,9 @@ function sheetEngagePick() {
     <button class="save" data-efnewfree="1" style="width:100%">+ New engagement form</button>
     ${waiting.length ? `<div class="efsec" style="border-color:var(--saffron)"><span class="lbl" style="color:var(--saffron-ink)">Waiting for signature (${waiting.length})</span>
       ${waiting.map(([m, e]) => { const d = Math.max(0, Math.round((new Date(todayIso()) - new Date(e.date)) / 864e5)); return `<div class="efwait">
-        <div><b>${esc(m.free ? (e.client || '').split('\n')[0] || 'Client name left blank' : (typeof clientName === 'function' ? clientName(m.clients) : m.clients) || m.title || '')}</b><small>${m.free ? 'no matter' : esc(mref(m))} · ${e.plan === 'OTHER' ? 'Other plan ' + rupees(e.fee) : 'Plan ' + e.plan}${e.lang === 'hi' ? ' · हिंदी' : ''} · made ${dmy(e.date)} · ${d ? d + ' day' + (d > 1 ? 's' : '') + ' pending' : 'today'}</small></div>
+        <div><b>${esc(m.free ? (e.client || '').split('\n')[0] || 'Client name left blank' : (typeof clientName === 'function' ? clientName(m.clients) : m.clients) || m.title || '')}</b><small>${m.free ? 'no matter' : esc(mref(m))} · ${efName(e)}${e.lang === 'hi' ? ' · हिंदी' : ''} · made ${dmy(e.date)} · ${d ? d + ' day' + (d > 1 ? 's' : '') + ' pending' : 'today'}</small></div>
         <div class="efwbtn"><label class="act blue">Upload signed copy<input type="file" accept="image/*,.pdf,application/pdf" data-efup="${m.id}|${e.id}" hidden></label><button type="button" class="act" style="background:var(--chip)" data-efw="share" data-v="${m.id}|${e.id}">Share again</button><button type="button" class="act" style="background:var(--chip);color:var(--red)" data-efw="ne" data-v="${m.id}|${e.id}">${m.free ? 'Cancel' : 'Did not engage'}</button>${m.free ? `<button type="button" class="act" style="background:var(--chip)" data-efw="edit" data-v="${m.id}|${e.id}">Open / edit</button><button type="button" class="act" style="background:var(--chip)" data-efw="sign" data-v="${m.id}|${e.id}">Mark signed</button>` : ''}</div></div>`; }).join('')}</div>` : ''}
-    ${done.length ? `<div class="efsec"><span class="lbl">Made without a matter – signed or cancelled</span>${done.map(e => `<div class="efwait"><div><b>${esc((e.client || '').split('\n')[0] || 'Client name left blank')}</b><small>${e.plan === 'OTHER' ? 'Other plan ' + rupees(e.fee) : 'Plan ' + e.plan} · made ${dmy(e.date)} · ${e.state === 'Signed' ? 'signed ' + dmy(e.signedOn) : 'CANCELLED ' + dmy(e.stateOn) + (e.reason ? ' · ' + esc(e.reason) : '')}</small></div>${e.signedFileId ? `<div class="efwbtn"><button type="button" class="act" style="background:var(--chip)" data-efw="view" data-v="free|${e.id}">View signed copy</button></div>` : ''}</div>`).join('')}</div>` : ''}
+    ${done.length ? `<div class="efsec"><span class="lbl">Made without a matter – signed or cancelled</span>${done.map(e => `<div class="efwait"><div><b>${esc((e.client || '').split('\n')[0] || 'Client name left blank')}</b><small>${efName(e)} · made ${dmy(e.date)} · ${e.state === 'Signed' ? 'signed ' + dmy(e.signedOn) : 'CANCELLED ' + dmy(e.stateOn) + (e.reason ? ' · ' + esc(e.reason) : '')}</small></div>${e.signedFileId ? `<div class="efwbtn"><button type="button" class="act" style="background:var(--chip)" data-efw="view" data-v="free|${e.id}">View signed copy</button></div>` : ''}</div>`).join('')}</div>` : ''}
     <span class="lbl">Form for a matter already in the app <small style="text-transform:none;letter-spacing:0;font-weight:500">(optional · fills the client and case, and sets the fee)</small></span>
     <label class="search" style="border:2px solid var(--line)">${I.search}<input type="search" id="efpk_q" placeholder="Search name, matter, ref."></label>
     <div class="flist" id="efpk_list"></div>`);
@@ -555,7 +658,7 @@ function engageSection(m) {
   const list = (m.engage || []).slice().sort((a, b) => (b.date || '').localeCompare(a.date || ''));
   if (!list.length) return '';
   return `<div class="grp" style="margin-top:10px"><span class="lbl">Engagement forms</span><div class="hist">${list.map(e => { const cx = e.state === 'Cancelled';
-    return `<div><b>${dmy(e.date)}</b><span${cx ? ' class="voided"' : ''}><b style="font-family:inherit">${e.plan === 'OTHER' ? 'Other plan ' + rupees(e.fee) : 'Plan ' + e.plan}</b>${e.lang === 'hi' ? ' · हिंदी' : ''} · ${cx ? `<b class="voidtag">CANCELLED</b> ${dmy(e.stateOn)}${e.reason ? ' · ' + esc(e.reason) : ''}${e.consult && e.consult.fee ? ' · consultation fee ' + rupees(e.consult.fee) + (e.consult.paid ? ' paid' : ' <b style="color:var(--red)">not paid</b>') : ''}` : e.state === 'Signed' ? `<span style="color:var(--dc-ink)">signed ${dmy(e.signedOn)}</span>` : '<span style="color:var(--red)">not yet signed</span>'}
+    return `<div><b>${dmy(e.date)}</b><span${cx ? ' class="voided"' : ''}><b style="font-family:inherit">${efName(e)}</b>${e.lang === 'hi' ? ' · हिंदी' : ''} · ${cx ? `<b class="voidtag">CANCELLED</b> ${dmy(e.stateOn)}${e.reason ? ' · ' + esc(e.reason) : ''}${e.consult && e.consult.fee ? ' · consultation fee ' + rupees(e.consult.fee) + (e.consult.paid ? ' paid' : ' <b style="color:var(--red)">not paid</b>') : ''}` : e.state === 'Signed' ? `<span style="color:var(--dc-ink)">signed ${dmy(e.signedOn)}</span>` : '<span style="color:var(--red)">not yet signed</span>'}
       ${cx ? '' : `<button class="linkbtn" data-act="efopen" data-id="${m.id}" data-e="${e.id}">Open / edit</button>${e.state !== 'Signed' ? ` <button class="linkbtn" data-act="efsign" data-id="${m.id}" data-e="${e.id}">Mark signed</button>` : e.signedFileId ? ` <button class="linkbtn" data-act="efview" data-id="${m.id}" data-e="${e.id}">View signed copy</button>` : ` <button class="linkbtn" data-act="efsign" data-id="${m.id}" data-e="${e.id}">Add signed copy</button>`} <button class="linkbtn" data-act="efvoid" data-id="${m.id}" data-e="${e.id}" style="color:var(--red)">Cancel</button>`}</span></div>`; }).join('')}</div></div>`;
 }
 function engageReminder(m) {
@@ -587,15 +690,15 @@ function efFillOut(m, t) {
 }
 
 /* ---------- More › Fee plans: the take-home poster (A4, black and white), English and Hindi ---------- */
-const FEE_PLAN_PDF = { en: ['posters/Fee_Plans_English_A4.pdf', 'Fee Plans – Saurabh Misra & Associates (English).pdf'], hi: ['posters/Fee_Plans_Hindi_A4.pdf', 'Fee Plans – Saurabh Misra & Associates (Hindi).pdf'],
+const FEE_PLAN_PDF = { en: ['posters/Litigation_Types_English_A4.pdf', 'Types of Litigation – Saurabh Misra & Associates (English).pdf'], hi: ['posters/Litigation_Types_Hindi_A4.pdf', 'Types of Litigation – Saurabh Misra & Associates (Hindi).pdf'],
   cen: ['posters/Consultation_English_A4.pdf', 'Consultation – Saurabh Misra & Associates (English).pdf'], chi: ['posters/Consultation_Hindi_A4.pdf', 'Consultation – Saurabh Misra & Associates (Hindi).pdf'] };
 async function feePlanBlob(k) { const r = await fetch(FEE_PLAN_PDF[k][0]); if (!r.ok) throw new Error('file not found'); return r.blob(); }
 function sheetFeePlans() {
-  const row = (k, label, info) => `<div class="efwait"><div><b>${label}</b><small>${info || 'A4 landscape · black and white · 2 pages'}</small></div>
+  const row = (k, label, info) => `<div class="efwait"><div><b>${label}</b><small>${info || 'A4 landscape · black and white · 3 pages · no amounts'}</small></div>
     <div class="efwbtn"><button type="button" class="act blue" data-fp="share" data-k="${k}">Share (WhatsApp)</button><button type="button" class="act" style="background:var(--chip)" data-fp="open" data-k="${k}">Open / print</button><button type="button" class="act" style="background:var(--chip)" data-fp="dl" data-k="${k}">Download</button></div></div>`;
-  openSheet(`<div class="s-head"><div><small>More</small><h1>Fee plans &amp; consultation</h1></div><button class="x" data-act="close" aria-label="Close">${I.x}</button></div>
+  openSheet(`<div class="s-head"><div><small>More</small><h1>Types of litigation &amp; consultation</h1></div><button class="x" data-act="close" aria-label="Close">${I.x}</button></div>
     <p class="hint" style="margin:0">Take-home copies of your wall posters, sized for home printers. Share only with clients who have consulted you.</p>
-    <div class="efsec"><span class="lbl">Litigation fee plans</span>${row('en', 'English')}${row('hi', 'हिंदी')}</div>
+    <div class="efsec"><span class="lbl">Standard, Strategic and Advanced Strategic Litigation</span>${row('en', 'English')}${row('hi', 'हिंदी')}</div>
     <div class="efsec"><span class="lbl">Consultation – oral ₹5,500 · written ₹11,000</span>${row('cen', 'English', 'A4 portrait · black and white · 1 page')}${row('chi', 'हिंदी', 'A4 portrait · black and white · 1 page')}</div>`);
   $('#sheet-root').onclick = async ev => {
     const b = ev.target.closest('[data-fp]'); if (!b) return;
@@ -607,7 +710,7 @@ function sheetFeePlans() {
         if (b.dataset.fp === 'share' && navigator.canShare && navigator.canShare({ files })) { try { await navigator.share({ files, title: name }); } catch (er) {} }
         else { const x = document.createElement('a'); x.href = URL.createObjectURL(blob); x.download = name; document.body.appendChild(x); x.click(); x.remove(); toast('Saved to Downloads'); }
       }
-    } catch (er) { toast('Could not open the fee plan: ' + er.message); }
+    } catch (er) { toast('Could not open the poster: ' + er.message); }
     b.textContent = t;
   };
 }

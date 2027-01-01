@@ -638,3 +638,7 @@ html.welcoming,html.welcoming body{overflow:hidden}
 .efterm-in{margin:0 0 8px 34px;width:calc(100% - 34px)}
 .efterm-in[hidden]{display:none}
 .eftot{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px 12px;background:#FAF8F3;border-radius:6px;padding:10px 12px;font-size:14px}
+.eftypes{display:flex;flex-direction:column;gap:8px}
+.eftypes .efplan{min-height:0;padding:12px 14px;gap:3px}
+.eftypes .efplan b{font-size:16px}
+.eftypes .efplan em{font-size:13px}
