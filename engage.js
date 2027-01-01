@@ -29,7 +29,9 @@ function efOptText(p, o, hi) {
   const X = EF_NEW[hi ? 'hi' : 'en'].short;
   return [p === 'APP' ? X.kind[o.kind] : '', p === 'APP' && o.kind === 'N' ? '' : p === 'BAIL' || o.court === 'HC' ? X.court[o.court] : p === 'APP' ? X.courtApp : X.court.TC, p === 'BAIL' ? (o.ser ? X.ser[1] : X.ser[0]) : '', p === 'BAIL' && o.urg ? X.urg : ''].filter(Boolean).join(' · ');
 }
-const efUsual = p => ({ STD: { fee: 55000, date: 1000 }, STR: { fee: 75000, date: 1500 }, ADV: { fee: 100000, date: 1500 }, ...((S.data && S.data.meta && S.data.meta.efFees) || {}) })[p] || {};
+/* usual fees from 01.01.2027 (finalised): 55,000 / 70,000 / 85,000. A usual fee saved earlier at the old figure (75,000 or 1,00,000) gives way to the new one */
+const EF_OLD = { STR: 75000, ADV: 100000 };
+const efUsual = p => { const s = ((S.data && S.data.meta && S.data.meta.efFees) || {})[p]; return s && num(s.fee) !== EF_OLD[p] ? s : { STD: { fee: 55000, date: 1000 }, STR: { fee: 70000, date: 1500 }, ADV: { fee: 85000, date: 1500 } }[p] || {}; };
 const efName = e => e.plan === 'OTHER' ? 'Other plan ' + rupees(e.fee) : efIsNew(e.plan) ? EF_NEW.en.names[e.plan] + (num(e.fee) ? ' ' + rupees(e.fee) : '') : 'Plan ' + e.plan;
 const EF_NEW = {
   en: {
@@ -758,11 +760,11 @@ function efFillOut(m, t) {
 }
 
 /* ---------- More › Fee plans: the take-home posters (A4, colour), English and Hindi ---------- */
-const FEE_PLAN_PDF = { en: ['posters/Litigation_Poster_English_Revised.pdf', 'Types of Litigation Revised – Saurabh Misra & Associates (English).pdf'], hi: ['posters/Litigation_Poster_Hindi_Revised.pdf', 'Types of Litigation Revised – Saurabh Misra & Associates (Hindi).pdf'],
+const FEE_PLAN_PDF = { en: ['posters/Litigation_Poster_English_2027.pdf', 'Types of Litigation 2027 – Saurabh Misra & Associates (English).pdf'], hi: ['posters/Litigation_Poster_Hindi_2027.pdf', 'Types of Litigation 2027 – Saurabh Misra & Associates (Hindi).pdf'],
   ben: ['posters/Bail_English_A4.pdf', 'Bail and Applications – Saurabh Misra & Associates (English).pdf'], bhi: ['posters/Bail_Hindi_A4.pdf', 'Bail and Applications – Saurabh Misra & Associates (Hindi).pdf'],
   cen: ['posters/Consultation_Poster_English_Colour.pdf', 'Consultation Colour – Saurabh Misra & Associates (English).pdf'], chi: ['posters/Consultation_Poster_Hindi_Colour.pdf', 'Consultation Colour – Saurabh Misra & Associates (Hindi).pdf'] };
 /* the same three sheets as 7680 × 5431 pictures; fetched only when asked for, not kept for offline use */
-const P8 = l => ['1_Comparison', '2_Strategic', '3_Advanced_Strategic'].map(n => 'Poster_' + n + '_' + l + '_Revised_8K.png');
+const P8 = l => ['1_Comparison', '2_Strategic', '3_Advanced_Strategic'].map(n => 'Poster_' + n + '_' + l + '_2027_8K.png');
 const POSTER_8K = { en: P8('English'), hi: P8('Hindi'), ben: ['Poster_5_Bail_English_8K.png'], bhi: ['Poster_5_Bail_Hindi_8K.png'], cen: ['Poster_4_Consultation_English_8K.png'], chi: ['Poster_4_Consultation_Hindi_8K.png'] };
 async function feePlanBlob(k) { const r = await fetch(FEE_PLAN_PDF[k][0]); if (!r.ok) throw new Error('file not found'); return r.blob(); }
 function sheetFeePlans() {
