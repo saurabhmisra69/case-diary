@@ -15,14 +15,14 @@ const EF_TYPES = ['STD', 'STR', 'ADV'];
 /* fixed-fee work that is not a whole case: a bail (till the bonds), a discharge, or one application or notice */
 const EF_SHORT = ['BAIL', 'DIS', 'APP'];
 const efIsNew = p => !p || EF_TYPES.includes(p) || EF_SHORT.includes(p);
-const EF_RATES = { 'BAIL.MAG.O': 15000, 'BAIL.MAG.S': 20000, 'BAIL.SES.O': 22000, 'BAIL.SES.S': 35000, 'BAIL.HC.O': 35000, 'BAIL.HC.S': 55000, 'DIS.TC': 35000, 'DIS.HC': 55000,
+const EF_RATES = { 'BAIL.MAG.O': 15000, 'BAIL.MAG.S': 20000, 'BAIL.SES.O': 25000, 'BAIL.SES.S': 35000, 'BAIL.HC.O': 35000, 'BAIL.HC.S': 55000, 'DIS.TC': 35000, 'DIS.HC': 55000,
   'APP.TC.S': 5500, 'APP.TC.C': 15000, 'APP.HC.S': 11000, 'APP.HC.C': 25000, 'APP.N': 5500 }, EF_URGENT = 10000;
 const efOpt0 = () => ({ court: 'SES', ser: false, urg: false, kind: 'S' });
 const efRateKey = (p, o) => p === 'BAIL' ? `BAIL.${o.court}.${o.ser ? 'S' : 'O'}` : p === 'DIS' ? 'DIS.' + (o.court === 'HC' ? 'HC' : 'TC') : o.kind === 'N' ? 'APP.N' : `APP.${o.court === 'HC' ? 'HC' : 'TC'}.${o.kind}`;
 /* the usual fee for what is chosen; a saved usual fee comes before the figures above */
 function efUsualFor(p, o) {
   if (!EF_SHORT.includes(p)) return efUsual(p);
-  const k = efRateKey(p, o), u = ((S.data && S.data.meta && S.data.meta.efFees) || {})[k] || { fee: EF_RATES[k], date: p === 'DIS' || (p === 'APP' && o.kind === 'C') ? 1000 : '' };
+  const k = efRateKey(p, o), sv = ((S.data && S.data.meta && S.data.meta.efFees) || {})[k], u = (sv && !(k === 'BAIL.SES.O' && num(sv.fee) === 22000) && sv) || {   /* 22,000 was the Sessions bail fee till 01.01.2027 */ fee: EF_RATES[k], date: p === 'DIS' || (p === 'APP' && o.kind === 'C') ? 1000 : '' };
   return p === 'BAIL' && o.urg && num(u.fee) ? { ...u, fee: num(u.fee) + EF_URGENT } : u;
 }
 function efOptText(p, o, hi) {
@@ -761,11 +761,11 @@ function efFillOut(m, t) {
 
 /* ---------- More › Fee plans: the take-home posters (A4, colour), English and Hindi ---------- */
 const FEE_PLAN_PDF = { en: ['posters/Litigation_Poster_English_2027.pdf', 'Types of Litigation 2027 – Saurabh Misra & Associates (English).pdf'], hi: ['posters/Litigation_Poster_Hindi_2027.pdf', 'Types of Litigation 2027 – Saurabh Misra & Associates (Hindi).pdf'],
-  ben: ['posters/Bail_English_A4.pdf', 'Bail and Applications – Saurabh Misra & Associates (English).pdf'], bhi: ['posters/Bail_Hindi_A4.pdf', 'Bail and Applications – Saurabh Misra & Associates (Hindi).pdf'],
+  ben: ['posters/Bail_Poster_English_2027.pdf', 'Bail and Applications 2027 – Saurabh Misra & Associates (English).pdf'], bhi: ['posters/Bail_Poster_Hindi_2027.pdf', 'Bail and Applications 2027 – Saurabh Misra & Associates (Hindi).pdf'],
   cen: ['posters/Consultation_Poster_English_Colour.pdf', 'Consultation Colour – Saurabh Misra & Associates (English).pdf'], chi: ['posters/Consultation_Poster_Hindi_Colour.pdf', 'Consultation Colour – Saurabh Misra & Associates (Hindi).pdf'] };
 /* the same three sheets as 7680 × 5431 pictures; fetched only when asked for, not kept for offline use */
 const P8 = l => ['1_Comparison', '2_Strategic', '3_Advanced_Strategic'].map(n => 'Poster_' + n + '_' + l + '_2027_8K.png');
-const POSTER_8K = { en: P8('English'), hi: P8('Hindi'), ben: ['Poster_5_Bail_English_8K.png'], bhi: ['Poster_5_Bail_Hindi_8K.png'], cen: ['Poster_4_Consultation_English_8K.png'], chi: ['Poster_4_Consultation_Hindi_8K.png'] };
+const POSTER_8K = { en: P8('English'), hi: P8('Hindi'), ben: ['Poster_5_Bail_English_2027_8K.png'], bhi: ['Poster_5_Bail_Hindi_2027_8K.png'], cen: ['Poster_4_Consultation_English_8K.png'], chi: ['Poster_4_Consultation_Hindi_8K.png'] };
 async function feePlanBlob(k) { const r = await fetch(FEE_PLAN_PDF[k][0]); if (!r.ok) throw new Error('file not found'); return r.blob(); }
 function sheetFeePlans() {
   const row = (k, label, info) => `<div class="efwait"><div><b>${label}</b><small>${info || 'A4 landscape · colour · 3 pages · with fees'}</small></div>
