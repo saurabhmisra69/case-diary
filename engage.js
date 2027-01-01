@@ -12,12 +12,28 @@ const EF_PLANS = {
 
 /* the three types of litigation (from 01.01.2027). His usual fee fills the boxes when a type is chosen; it can be changed or cleared on every form */
 const EF_TYPES = ['STD', 'STR', 'ADV'];
-const efIsNew = p => !p || EF_TYPES.includes(p);
+/* fixed-fee work that is not a whole case: a bail (till the bonds), a discharge, or one application or notice */
+const EF_SHORT = ['BAIL', 'DIS', 'APP'];
+const efIsNew = p => !p || EF_TYPES.includes(p) || EF_SHORT.includes(p);
+const EF_RATES = { 'BAIL.MAG.O': 15000, 'BAIL.MAG.S': 20000, 'BAIL.SES.O': 22000, 'BAIL.SES.S': 35000, 'BAIL.HC.O': 35000, 'BAIL.HC.S': 55000, 'DIS.TC': 35000, 'DIS.HC': 55000,
+  'APP.TC.S': 5500, 'APP.TC.C': 15000, 'APP.HC.S': 11000, 'APP.HC.C': 25000, 'APP.N': 5500 }, EF_URGENT = 10000;
+const efOpt0 = () => ({ court: 'SES', ser: false, urg: false, kind: 'S' });
+const efRateKey = (p, o) => p === 'BAIL' ? `BAIL.${o.court}.${o.ser ? 'S' : 'O'}` : p === 'DIS' ? 'DIS.' + (o.court === 'HC' ? 'HC' : 'TC') : o.kind === 'N' ? 'APP.N' : `APP.${o.court === 'HC' ? 'HC' : 'TC'}.${o.kind}`;
+/* the usual fee for what is chosen; a saved usual fee comes before the figures above */
+function efUsualFor(p, o) {
+  if (!EF_SHORT.includes(p)) return efUsual(p);
+  const k = efRateKey(p, o), u = ((S.data && S.data.meta && S.data.meta.efFees) || {})[k] || { fee: EF_RATES[k], date: p === 'DIS' || (p === 'APP' && o.kind === 'C') ? 1000 : '' };
+  return p === 'BAIL' && o.urg && num(u.fee) ? { ...u, fee: num(u.fee) + EF_URGENT } : u;
+}
+function efOptText(p, o, hi) {
+  const X = EF_NEW[hi ? 'hi' : 'en'].short;
+  return [p === 'APP' ? X.kind[o.kind] : '', p === 'APP' && o.kind === 'N' ? '' : p === 'BAIL' || o.court === 'HC' ? X.court[o.court] : p === 'APP' ? X.courtApp : X.court.TC, p === 'BAIL' ? (o.ser ? X.ser[1] : X.ser[0]) : '', p === 'BAIL' && o.urg ? X.urg : ''].filter(Boolean).join(' · ');
+}
 const efUsual = p => ({ STD: { fee: 55000, date: 1000 }, STR: { fee: 75000, date: 1500 }, ADV: { fee: 100000, date: 1500 }, ...((S.data && S.data.meta && S.data.meta.efFees) || {}) })[p] || {};
-const efName = e => e.plan === 'OTHER' ? 'Other plan ' + rupees(e.fee) : EF_TYPES.includes(e.plan) ? EF_NEW.en.names[e.plan] + (num(e.fee) ? ' ' + rupees(e.fee) : '') : 'Plan ' + e.plan;
+const efName = e => e.plan === 'OTHER' ? 'Other plan ' + rupees(e.fee) : efIsNew(e.plan) ? EF_NEW.en.names[e.plan] + (num(e.fee) ? ' ' + rupees(e.fee) : '') : 'Plan ' + e.plan;
 const EF_NEW = {
   en: {
-    names: { STD: 'Standard Litigation', STR: 'Strategic Litigation', ADV: 'Advanced Strategic Litigation' },
+    names: { STD: 'Standard Litigation', STR: 'Strategic Litigation', ADV: 'Advanced Strategic Litigation', BAIL: 'Bail', DIS: 'Discharge', APP: 'Single application or notice' },
     h2: 'Type of litigation chosen', r2: ['Type of litigation', 'Preparation included', 'Fee for the case', 'Fee for each date'],
     prep: { STD: 'Basic Preparation', STR: 'In-depth Preparation', ADV: 'Advanced In-depth Preparation' }, lv: ['Basic Preparation', 'In-depth Preparation', 'Advanced In-depth Preparation'],
     hMean: 'What these words mean',
@@ -33,6 +49,17 @@ const EF_NEW = {
       'Pay only Saurabh Misra. Payment to a junior, clerk or anyone else is valid only if Saurabh Misra gives a receipt.'],
     hOut: 'Cases outside Lucknow', out: ['Fee per day', 'Travel', 'Stay'], outNote: 'These are paid in advance, in addition to the case fee.',
     hExcl: 'Not included in the fee', excl: ['Actual expenses: court fee, process fee, stamps, affidavit, oath commissioner or notary, typing, photocopy and certified copies.', 'Fee of a commissioner or expert.', 'Appeal, revision, review, execution, contempt, or any new application or case. These are charged separately.'],
+    exclS: 'Simple applications in this case (exemption, release of vehicle, restoration, early hearing) carry no extra fee. Interim relief asked for along with the case is also included. Bail, discharge, any other contested application, appeal, revision, review, execution, contempt or any new case is charged separately.',
+    short: {
+      h2: 'Work chosen', r2: ['Work', 'Details', 'Fee for this work', 'Fee for each date'], noDate: 'No date fee', tag: { BAIL: 'One fee, till the bail bonds', DIS: 'Fee for the work and for each date', APP: 'Fee only for that work' },
+      court: { MAG: 'Magistrate', SES: 'Sessions Court', HC: 'High Court', TC: 'Magistrate or Sessions Court' }, courtApp: 'Trial court', ser: ['Ordinary offence', 'Serious offence'], urg: 'Urgent filing (within 24 hours)',
+      kind: { S: 'Simple application', C: 'Contested application', N: 'Legal notice or reply' },
+      BAIL: ['Read the FIR and the case papers you give us, and find the grounds for bail.', 'Draft the bail application with its affidavit and annexures, and file it.', 'Argue the bail and answer the objections of the prosecution.', 'If bail is granted, prepare and file the bail bonds and surety papers till they are accepted. You will arrange the sureties and their papers.', 'This fee is for one bail application in one court. If bail is rejected, a bail application in the next court, or a fresh one in the same court, is new work with a new fee.', 'A serious offence means one punishable with imprisonment of 10 years or more, life imprisonment or death, or one under the NDPS Act (commercial quantity), the POCSO Act or the Gangsters Act.', 'Change of bail conditions, cancellation of bail and the main case are not included.'],
+      DIS: ['Read the charge sheet, the statements and all papers supplied by the prosecution.', 'Research the law, and find what is missing to make out each offence against you.', 'Draft the discharge application, or the petition or revision in the High Court, and file it.', 'Argue it and answer the objections of the prosecution.', 'This fee covers the work till the order on discharge in one court. If it is rejected, going to a higher court is new work with a new fee.', 'Framing of charge, trial, bail and any other application are not included.'],
+      APP: ['Work agreed:', 'Read the papers needed for this work and draft the application, reply or notice.', 'File the application and argue it till it is decided, or send the notice by post.', 'This fee is only for the work written here. It does not include the main case or any other application.'],
+      app: { BAIL: 'Advocate Saurabh Misra will himself argue the bail.', DIS: 'Advocate Saurabh Misra will himself argue the discharge.', APP: 'Advocate Saurabh Misra will himself argue the main hearing of a contested application.' },
+      payAll: 'The full fee is to be paid before filing.', payN: 'The full fee is to be paid before filing, or before the notice is sent.', dec: 'I know that the main case and any other work are not included in this fee.', dec0: 'The work, fee and terms were explained to me and I have understood them.',
+    },
     hCom: 'Our promises to you', com: ['We will keep your information and papers confidential and use them only for your case, except where your case or the law requires otherwise.', 'We will not act for the other side in this case or a connected case.',
       'We will not compromise, withdraw, admit or state anything for you without your clear instructions.', 'You will get a numbered receipt for every payment. We will tell you in writing before charging anything outside this form.',
       'You will get a copy of everything filed and every order passed in your case.', 'After every date, we will tell you what happened, the next date and its purpose. We will ask you before every big decision.',
@@ -46,7 +73,7 @@ const EF_NEW = {
     decT: { STD: 'I know that a written legal opinion, evidence mapping, the licensed legal database and technology, Strategic Litigation and Advanced Strategic Litigation are not included, and that I will get the full Basic Preparation.', STR: 'I know that Advanced In-depth Preparation is not included in the litigation I have chosen.', ADV: 'I have chosen this level after its extra preparation and fee were explained to me.' },
   },
   hi: {
-    names: { STD: 'सामान्य मुकदमेबाज़ी', STR: 'रणनीतिक मुकदमेबाज़ी', ADV: 'उन्नत रणनीतिक मुकदमेबाज़ी' },
+    names: { STD: 'सामान्य मुकदमेबाज़ी', STR: 'रणनीतिक मुकदमेबाज़ी', ADV: 'उन्नत रणनीतिक मुकदमेबाज़ी', BAIL: 'ज़मानत', DIS: 'उन्मोचन (डिस्चार्ज)', APP: 'एक प्रार्थना पत्र या नोटिस' },
     h2: 'चुनी गई मुकदमेबाज़ी', r2: ['मुकदमेबाज़ी का प्रकार', 'सम्मिलित तैयारी', 'मामले की फीस', 'प्रत्येक तारीख की फीस'],
     prep: { STD: 'बुनियादी तैयारी', STR: 'गहन तैयारी', ADV: 'उन्नत गहन तैयारी' }, lv: ['बुनियादी तैयारी', 'गहन तैयारी', 'उन्नत गहन तैयारी'],
     hMean: 'इन शब्दों का अर्थ',
@@ -62,6 +89,17 @@ const EF_NEW = {
       'भुगतान केवल सौरभ मिश्रा को करें। किसी जूनियर, मुंशी या अन्य व्यक्ति को किया गया भुगतान तभी मान्य होगा, जब सौरभ मिश्रा उसकी रसीद दें।'],
     hOut: 'लखनऊ से बाहर के मामले', out: ['प्रतिदिन की फीस', 'यात्रा', 'ठहरना'], outNote: 'ये राशियाँ मामले की फीस के अतिरिक्त हैं और अग्रिम देनी होंगी।',
     hExcl: 'फीस में सम्मिलित नहीं', excl: ['वास्तविक खर्च: न्यायालय शुल्क, तलबाना (प्रोसेस फीस), स्टाम्प, शपथपत्र, ओथ कमिश्नर या नोटरी, टाइपिंग, फोटोकॉपी एवं प्रमाणित प्रतियाँ।', 'कमिश्नर या विशेषज्ञ की फीस।', 'अपील, निगरानी, पुनर्विलोकन, निष्पादन, अवमानना, अथवा कोई नया प्रार्थना पत्र या मामला। इनकी फीस अलग होगी।'],
+    exclS: 'इस मामले के साधारण प्रार्थना पत्रों (हाज़िरी माफ़ी, वाहन छुड़ाना, पुनर्स्थापन, शीघ्र सुनवाई) की कोई अतिरिक्त फीस नहीं है। मामले के साथ माँगी गई अंतरिम राहत भी सम्मिलित है। ज़मानत, उन्मोचन (डिस्चार्ज), कोई अन्य विवादित प्रार्थना पत्र, अपील, निगरानी, पुनर्विलोकन, निष्पादन, अवमानना अथवा कोई नया मामला अलग फीस पर होगा।',
+    short: {
+      h2: 'चुना गया कार्य', r2: ['कार्य', 'विवरण', 'इस कार्य की फीस', 'प्रत्येक तारीख की फीस'], noDate: 'तारीख की कोई फीस नहीं', tag: { BAIL: 'ज़मानत बंधपत्र तक एक ही फीस', DIS: 'कार्य की और प्रत्येक तारीख की फीस', APP: 'केवल उसी कार्य की फीस' },
+      court: { MAG: 'मजिस्ट्रेट न्यायालय', SES: 'सत्र न्यायालय', HC: 'उच्च न्यायालय', TC: 'मजिस्ट्रेट या सत्र न्यायालय' }, courtApp: 'विचारण न्यायालय', ser: ['साधारण अपराध', 'गंभीर अपराध'], urg: 'तुरंत दाखिला (24 घंटे के भीतर)',
+      kind: { S: 'साधारण प्रार्थना पत्र', C: 'विवादित प्रार्थना पत्र', N: 'विधिक नोटिस या उसका उत्तर' },
+      BAIL: ['एफ.आई.आर. और आपके दिए हुए कागज़ात पढ़ना और ज़मानत के आधार खोजना।', 'शपथपत्र और संलग्नकों सहित ज़मानत प्रार्थना पत्र लिखना और दाखिल करना।', 'ज़मानत पर बहस करना और अभियोजन की आपत्तियों का उत्तर देना।', 'ज़मानत मिलने पर बंधपत्र और ज़मानतदारों के कागज़ात तैयार करके दाखिल करना, जब तक वे स्वीकार न हो जाएँ। ज़मानतदार और उनके कागज़ात की व्यवस्था आप करेंगे।', 'यह फीस एक न्यायालय में एक ज़मानत प्रार्थना पत्र की है। ज़मानत खारिज होने पर अगले न्यायालय में, या उसी न्यायालय में दोबारा, ज़मानत प्रार्थना पत्र नया कार्य होगा और उसकी फीस अलग होगी।', 'गंभीर अपराध वह है, जिसमें 10 वर्ष या उससे अधिक का कारावास, आजीवन कारावास या मृत्युदंड हो सकता है, या जो एन.डी.पी.एस. अधिनियम (वाणिज्यिक मात्रा), पॉक्सो अधिनियम या गैंगस्टर अधिनियम का हो।', 'ज़मानत की शर्तों में बदलाव, ज़मानत निरस्तीकरण और मुख्य मामला सम्मिलित नहीं हैं।'],
+      DIS: ['आरोप पत्र, बयान और अभियोजन से मिले सभी कागज़ात पढ़ना।', 'कानूनी शोध करना और यह खोजना कि आपके विरुद्ध प्रत्येक अपराध बनने में क्या कमी है।', 'उन्मोचन प्रार्थना पत्र, या उच्च न्यायालय में याचिका या निगरानी, लिखना और दाखिल करना।', 'उस पर बहस करना और अभियोजन की आपत्तियों का उत्तर देना।', 'यह फीस एक न्यायालय में उन्मोचन पर आदेश होने तक की है। खारिज होने पर ऊपर के न्यायालय में जाना नया कार्य होगा और उसकी फीस अलग होगी।', 'आरोप विरचित होना, विचारण, ज़मानत और कोई अन्य प्रार्थना पत्र सम्मिलित नहीं हैं।'],
+      APP: ['तय किया गया कार्य:', 'इस कार्य के लिए ज़रूरी कागज़ात पढ़ना और प्रार्थना पत्र, उत्तर या नोटिस लिखना।', 'प्रार्थना पत्र दाखिल करना और निर्णय होने तक उस पर बहस करना, या नोटिस डाक से भेजना।', 'यह फीस केवल यहाँ लिखे कार्य की है। मुख्य मामला या कोई अन्य प्रार्थना पत्र इसमें सम्मिलित नहीं है।'],
+      app: { BAIL: 'ज़मानत पर बहस अधिवक्ता सौरभ मिश्रा स्वयं करेंगे।', DIS: 'उन्मोचन पर बहस अधिवक्ता सौरभ मिश्रा स्वयं करेंगे।', APP: 'विवादित प्रार्थना पत्र की मुख्य सुनवाई में बहस अधिवक्ता सौरभ मिश्रा स्वयं करेंगे।' },
+      payAll: 'पूरी फीस दाखिले से पहले देनी होगी।', payN: 'पूरी फीस दाखिले से पहले, या नोटिस भेजने से पहले, देनी होगी।', dec: 'मुझे मालूम है कि मुख्य मामला और कोई अन्य कार्य इस फीस में सम्मिलित नहीं है।', dec0: 'मुझे कार्य, फीस और शर्तें समझा दी गई हैं और मैंने इन्हें समझ लिया है।',
+    },
     hCom: 'आपसे हमारे वादे', com: ['हम आपकी जानकारी और कागज़ात गोपनीय रखेंगे और उनका उपयोग केवल आपके मामले में करेंगे, सिवाय तब जब आपके मामले या कानून के लिए उन्हें बताना ज़रूरी हो।', 'इस मामले या इससे जुड़े किसी मामले में हम विपक्ष की ओर से पैरवी नहीं करेंगे।',
       'आपके स्पष्ट निर्देश के बिना हम आपकी ओर से न समझौता करेंगे, न मामला वापस लेंगे, न कोई बात स्वीकार करेंगे और न कोई बयान देंगे।', 'प्रत्येक भुगतान की क्रमांकित रसीद मिलेगी। इस प्रपत्र के बाहर कोई राशि लेने से पहले हम आपको लिखित में बताएँगे।',
       'आपके मामले में दाखिल प्रत्येक कागज़ और पारित प्रत्येक आदेश की प्रति आपको मिलेगी।', 'प्रत्येक तारीख के बाद हम बताएँगे कि क्या हुआ, अगली तारीख क्या है और वह किस लिए है। हर बड़े निर्णय से पहले हम आपसे पूछेंगे।',
@@ -77,10 +115,17 @@ const EF_NEW = {
 };
 /* the groups of terms, each with its own check box. Keys are fixed: add new terms at the END of a list */
 function efGroupsNew(plan, hi) {
-  const T = EF_NEW[hi ? 'hi' : 'en'], L = (id, a) => a.map((t, i) => [id + '.' + i, t]), gs = [{ id: 'mean', t: T.hMean, items: L('mean', T.mean) }];
+  const T = EF_NEW[hi ? 'hi' : 'en'], L = (id, a) => a.map((t, i) => [id + '.' + i, t]), gs = EF_SHORT.includes(plan) ? [] : [{ id: 'mean', t: T.hMean, items: L('mean', T.mean) }];
+  if (EF_SHORT.includes(plan)) {
+    const X = T.short, pick = (id, a, keys) => L(id, a).filter((x, i) => keys.includes(i));
+    return [{ id: 'work', t: T.hDo + ': ' + T.names[plan], items: L('w' + plan, X[plan]) }, { id: 'appear', t: T.hApp, items: [['appear.0', T.appear[0]], ['appear.' + plan, X.app[plan]]] },
+      { id: 'pay', t: T.hPay, items: plan === 'DIS' ? [['payAll', X.payAll], ['pay.2', T.pay[2]], ['pay.3', T.pay[3]]] : [['payAll', plan === 'APP' ? X.payN : X.payAll], ...(plan === 'APP' ? [['pay.2', T.pay[2]]] : []), ['pay.3', T.pay[3]]] },
+      { id: 'out', t: T.hOut, items: [...L('out', T.out), ['outNote', T.outNote]] }, { id: 'excl', t: T.hExcl, items: pick('excl', T.excl, [0, 1]) }, { id: 'com', t: T.hCom, items: pick('com', T.com, [0, 1, 2, 3, 4, 5, 6]) },
+      { id: 'gen', t: T.hGen, items: pick('gen', T.gen, [2, 3, 4, 5, 6, 7]) }, { id: 'dec', t: T.hDec, items: [['decW.0', X.dec0], ['decW.1', X.dec], ['dec.2', T.dec[2]]] }];
+  }
   if (plan) { const s = L('s', T.s); gs.push({ id: 'do', t: T.hDo + ': ' + T.names[plan], items: [...(plan === 'STD' ? [...s, ['sNot', T.sNot]] : s.slice(0, 3)), ...(plan !== 'STD' ? L('t', T.t) : []), ...(plan === 'ADV' ? [...L('a', T.a), ['aOther', T.aOther]] : []), ['fw', T.fw]] }); }
   gs.push({ id: 'appear', t: T.hApp, items: L('appear', T.appear) }, { id: 'pay', t: T.hPay, items: L('pay', T.pay) }, { id: 'out', t: T.hOut, items: [...L('out', T.out), ['outNote', T.outNote]] },
-    { id: 'excl', t: T.hExcl, items: L('excl', T.excl) }, { id: 'com', t: T.hCom, items: L('com', T.com) }, { id: 'gen', t: T.hGen, items: L('gen', T.gen) });
+    { id: 'excl', t: T.hExcl, items: [...L('excl', T.excl), ['exclS', T.exclS]] }, { id: 'com', t: T.hCom, items: L('com', T.com) }, { id: 'gen', t: T.hGen, items: L('gen', T.gen) });
   if (plan) gs.push({ id: 'dec', t: T.hDec, items: [['dec.0', T.dec[0]], ['dec.1', T.dec[1]], ['dec.' + plan, T.decT[plan]], ['dec.2', T.dec[2]]] });
   return gs;
 }
@@ -268,12 +313,13 @@ function efChildren(D, e, head) {
   const other = e.plan === 'OTHER';
   if (fresh) {   // the three types of litigation: only the chosen one is printed, with the fee agreed for this client
     const X = EF_NEW[hi ? 'hi' : 'en'], money = n => num(n) ? efAmt(num(n), hi) : efBlank;
-    kids.push(heading(2, X.h2));
-    kids.push(table([2600, 6426], [X.names[e.plan], X.prep[e.plan], money(e.fee), money(e.dateFee)].map((v, k) => [cell([para([run(X.r2[k], { bold: true })], { after: 0 })], 2600, true), cell([para([run((k ? '' : '☑  ') + v, { bold: k !== 1 })], { after: 0 })], 6426)])));
+    const sh = EF_SHORT.includes(e.plan) ? X.short : null;
+    kids.push(heading(2, (sh || X).h2));
+    kids.push(table([2600, 6426], [X.names[e.plan], sh ? efOptText(e.plan, e.opt || efOpt0(), hi) : X.prep[e.plan], money(e.fee), sh && e.plan !== 'DIS' && !num(e.dateFee) ? sh.noDate : money(e.dateFee)].map((v, k) => [cell([para([run((sh || X).r2[k], { bold: true })], { after: 0 })], 2600, true), cell([para([run((k ? '' : '☑  ') + v, { bold: k !== 1 })], { after: 0 })], 6426)])));
     let n = 2;
     for (const g of efGroupsNew(e.plan, hi)) {
-      const a = g.items.filter(x => e.ticks.includes(x[0])); if (!a.length) continue;
-      kids.push(heading(++n, g.id === 'do' ? X.hDo : g.t));
+      const a = g.items.filter(x => e.ticks.includes(x[0]) && !(x[0] === 'pay.2' && e.plan === 'APP' && !num(e.dateFee))); if (!a.length) continue;   // no date fee, no term about it
+      kids.push(heading(++n, g.id === 'do' || g.id === 'work' ? X.hDo : g.t));
       if (g.id === 'do') {
         const lv = [/^s/, /^t\./, /^a/];
         lv.forEach((re, k) => { const b = a.filter(x => re.test(x[0])); if (!b.length) return;
@@ -284,7 +330,7 @@ function efChildren(D, e, head) {
         const v = { 'out.0': e.outFee, 'out.1': e.travel, 'out.2': e.stay }, rows = a.filter(x => v[x[0]] !== undefined && x[0] !== 'outNote');
         if (rows.length) kids.push(table([2600, 6426], rows.map(([k, t]) => [cell([para([run(t, { bold: true })], { after: 0 })], 2600, true), cell(efOut(v[k], hi), 6426)])));
         if (a.some(x => x[0] === 'outNote')) kids.push(para([run(X.outNote, { italics: true })], { before: 60 }));
-      } else a.forEach(x => kids.push(item(x[1])));
+      } else a.forEach(x => kids.push(item(x[0] === 'wAPP.0' ? x[1] + ' ' + (val(e.otherWork) || blankLine) : x[1])));
     }
   } else {
   // 2. plan chosen
@@ -348,7 +394,7 @@ async function makeEngageDoc(m, e) {
   const doc = new D.Document({ creator: 'Saurabh Misra', styles: { default: { document: { run: { font: e.lang === 'hi' ? 'Mangal' : 'Times New Roman', size: 22 } } } },
     sections: [{ properties: { page: pageFor(e.paper || 'A4', 'A4', { top: 900, bottom: 1080, left: 1440, right: 1440 }) }, footers: { default: footer }, children: kids }] });
   const blob = await D.Packer.toBlob(doc);
-  const name = cleanName('Engagement Form ' + (e.plan === 'OTHER' ? 'Other plan' : EF_TYPES.includes(e.plan) ? EF_NEW.en.names[e.plan] : 'Plan ' + e.plan) + (e.lang === 'hi' ? ' Hindi' : '') + ' ' + dmy(e.date) + (m.free ? ' ' + ((e.client || '').split('\n')[0].slice(0, 40) + ' ' + e.id.slice(-4)).trim() : '') + (e.state === 'Cancelled' ? ' CANCELLED' : '')) + '.docx';
+  const name = cleanName('Engagement Form ' + (e.plan === 'OTHER' ? 'Other plan' : efIsNew(e.plan) ? EF_NEW.en.names[e.plan] : 'Plan ' + e.plan) + (e.lang === 'hi' ? ' Hindi' : '') + ' ' + dmy(e.date) + (m.free ? ' ' + ((e.client || '').split('\n')[0].slice(0, 40) + ' ' + e.id.slice(-4)).trim() : '') + (e.state === 'Cancelled' ? ' CANCELLED' : '')) + '.docx';
   let itemId = '', where = '';
   if (m.free || m.folderId) { try { const dir = m.free ? await formsDir() : await feeFolder(m, true); itemId = (await uploadFile(dir.id, new File([blob], name), name)).id; where = dir.name; } catch (er) {} }
   return { blob, name, itemId, where };
@@ -357,7 +403,7 @@ async function makeEngageDoc(m, e) {
 /* ---------- the matter's plan sets its fees ---------- */
 function efApplyFees(m, e) {
   const fee = EF_PLANS[e.plan] ? EF_PLANS[e.plan].fee : num(e.fee), rate = EF_PLANS[e.plan] ? EF_PLANS[e.plan].date : num(e.dateFee);
-  const label = 'Professional fee — ' + (e.plan === 'OTHER' ? 'other plan' : EF_TYPES.includes(e.plan) ? EF_NEW.en.names[e.plan] : 'Plan ' + e.plan) + ' (engagement form)';
+  const label = 'Professional fee — ' + (e.plan === 'OTHER' ? 'other plan' : efIsNew(e.plan) ? EF_NEW.en.names[e.plan] : 'Plan ' + e.plan) + ' (engagement form)';
   m.agreedParts = m.agreedParts || [];
   const mine = m.agreedParts.find(p => p.ef), others = m.agreedParts.filter(p => !p.ef);
   let note = '';
@@ -374,13 +420,15 @@ function efApplyFees(m, e) {
 const efLive = m => (m.engage || []).filter(x => x.state !== 'Cancelled');
 
 /* ---------- form sheet ---------- */
+/* applications in a full case: either all charged, or the simple ones free. Only one of the two can be in a form */
+const EF_EITHER = { 'excl.2': 'exclS', exclS: 'excl.2' };
 function sheetEngage(m, rec) {
   if (!m.free && !m.clientCode) return askCode(m, () => sheetEngage(m, rec));
   const prev = rec || (m.free ? null : efLive(m).slice(-1)[0]);   // a form on its own always starts blank
   const ci = m.free ? {} : typeof clientInfo === 'function' ? clientInfo(m.clients) : {};
   const oppGuess = ((m.title || '').split(/\s+(?:v\.?|vs\.?|versus)\s+/i)[1] || '').trim();
   // a new form starts with nothing chosen: no plan, no term. Opening a form already made shows what was chosen for it.
-  const st = { plan: rec ? rec.plan : '', lang: prev ? prev.lang : 'en', apply: true, ticks: new Set(), cmpOpen: false, detOpen: false,
+  const st = { opt: { ...efOpt0(), ...((rec && rec.opt) || (m.court || m.forum ? { court: /high court/i.test(m.court || '') || m.forum === 'HC' ? 'HC' : /magistrate|acjm|cjm/i.test(m.court || '') ? 'MAG' : 'SES' } : {})) }, plan: rec ? rec.plan : '', lang: prev ? prev.lang : 'en', apply: true, ticks: new Set(), cmpOpen: false, detOpen: false,
     fee: rec ? rec.fee || '' : '', dateFee: rec ? rec.dateFee || '' : '' };
   if (rec) { const out = rec.outApplies != null ? !!rec.outApplies : !!(rec.outFee || rec.travel || rec.stay);
     (rec.ticks || efGroups(rec.plan, false, !efIsNew(rec.plan)).filter(x => x.id !== 'out' || out).flatMap(x => x.items.map(i => i[0]))).forEach(k => st.ticks.add(k)); }
@@ -392,23 +440,27 @@ function sheetEngage(m, rec) {
   const old = !!(rec && !efIsNew(rec.plan));   // a form made with the earlier plans opens with its own wording
   const keep = () => { const v = {}; document.querySelectorAll('#efform [id^="ef_"]').forEach(el => { v[el.id] = el.value; }); st.apply = $('#ef_apply')?.checked ?? st.apply; st.cmpOpen = $('#ef_cmp')?.open ?? st.cmpOpen; st.detOpen = $('#ef_det')?.open ?? st.detOpen; if ($('#ef_fee')) { st.fee = v.ef_fee ?? st.fee; st.dateFee = v.ef_dfee ?? st.dateFee; } return v; };
   const restore = v => Object.entries(v).forEach(([id, val]) => { const el = $('#' + id); if (el && val !== undefined) el.value = val; });
-  const OUT_IN = { 'out.0': ['ef_out', 'Amount per day, e.g. 5000'], 'out.1': ['ef_travel', 'e.g. At actuals, AC 2-tier'], 'out.2': ['ef_stay', 'e.g. At actuals'], aOther: ['ef_other', 'Type it, or leave blank to fill by hand'] };
+  const OUT_IN = { 'out.0': ['ef_out', 'Amount per day, e.g. 5000'], 'out.1': ['ef_travel', 'e.g. At actuals, AC 2-tier'], 'out.2': ['ef_stay', 'e.g. At actuals'], aOther: ['ef_other', 'Type it, or leave blank to fill by hand'], 'wAPP.0': ['ef_other', 'e.g. Recall of PW-1, or reply to notice dated 20.12.2026'] };
   const groups = () => efGroups(st.plan, st.lang === 'hi', old);
   const visible = () => groups().flatMap(x => x.items.map(i => i[0]));
-  const ticked = x => x.items.filter(i => st.ticks.has(i[0])).length;
+  const ticked = x => x.items.filter(i => st.ticks.has(i[0])).length, want = x => x.items.filter(i => i[0] !== 'exclS').length;
   const plain = t => t.replace('{(C)}', '').replace(/in Clause \{[CMP]\}/, 'above').replace(/खंड \{[CMP]\} में/, 'ऊपर');   // the clause number is put in when printed
-  const group = x => { const rows = x.items.map(([k, t]) => `<label class="efterm"><input type="checkbox" data-eft="${k}"><span>${esc(plain(t))}</span></label>${OUT_IN[k] ? `<input class="in efterm-in" id="${OUT_IN[k][0]}" placeholder="${esc(OUT_IN[k][1])}" aria-label="${esc(t)}" data-efo="${k}">` : ''}`).join('');
+  const group = x => { const rows = x.items.map(([k, t]) => `${k === 'excl.2' && EF_TYPES.includes(st.plan) ? '<p class="hint" style="margin:6px 0 0"><b>Applications in this case: tick one of these two.</b> The first charges every application. The second gives simple ones free, for a client who has paid your full fee.</p>' : ''}<label class="efterm"><input type="checkbox" data-eft="${k}"><span>${esc(plain(t))}</span></label>${OUT_IN[k] ? `<input class="in efterm-in" id="${OUT_IN[k][0]}" placeholder="${esc(OUT_IN[k][1])}" aria-label="${esc(t)}" data-efo="${k}">` : ''}`).join('');
     const head = `<b>${esc(x.t)}</b><small data-efn="${x.id}"></small>`, all = `<button type="button" class="linkbtn" data-efall="${x.id}"></button>`;
     return x.id === 'cmp' ? `<details class="efgroup" id="ef_cmp" ${st.cmpOpen ? 'open' : ''}><summary>${head}<em>Other plan's work, only if you want it printed for comparison</em></summary>${all}${rows}</details>` : `<div class="efgroup"><div class="efghead"><div>${head}</div>${all}</div>${rows}</div>`; };
   const paint = () => {   // ticks and counts, without redrawing the sheet
     document.querySelectorAll('[data-eft]').forEach(i => { i.checked = st.ticks.has(i.dataset.eft); });
     document.querySelectorAll('[data-efo]').forEach(i => { i.hidden = !st.ticks.has(i.dataset.efo); });
     let n = 0, tot = 0;
-    groups().forEach(x => { const c = ticked(x); if (x.id !== 'cmp') { n += c; tot += x.items.length; }
-      const s = document.querySelector(`[data-efn="${x.id}"]`); if (s) s.textContent = c + ' of ' + x.items.length + ' ticked';
-      const b = document.querySelector(`[data-efall="${x.id}"]`); if (b) b.textContent = c === x.items.length ? 'Clear' : 'Tick all'; });
+    groups().forEach(x => { const c = ticked(x); if (x.id !== 'cmp') { n += c; tot += want(x); }
+      const s = document.querySelector(`[data-efn="${x.id}"]`); if (s) s.textContent = c + ' of ' + want(x) + ' ticked';
+      const b = document.querySelector(`[data-efall="${x.id}"]`); if (b) b.textContent = c === want(x) ? 'Clear' : 'Tick all'; });
     const s = $('#ef_total'); if (s) s.textContent = n + ' of ' + tot + ' terms ticked';
   };
+  const optBox = () => { const X = EF_NEW[st.lang].short, o = st.opt, b = (k, v, t) => `<button type="button" class="chip ${String(o[k]) === String(v) ? 'on' : ''}" data-efo1="${k}" data-v="${v}">${esc(t)}</button>`, row = (t, h) => `<div class="field"><label>${t}</label><div class="chips">${h}</div></div>`;
+    return (st.plan === 'APP' ? row('WHICH WORK', ['S', 'C', 'N'].map(k => b('kind', k, X.kind[k])).join('')) + (o.kind === 'S' ? '<p class="hint" style="margin:0">Exemption, release of vehicle, restoration, early hearing</p>' : o.kind === 'C' ? '<p class="hint" style="margin:0">Recall of witness, injunction, amendment, interim maintenance</p>' : '') : '')
+      + (st.plan === 'APP' && o.kind === 'N' ? '' : row('COURT', (st.plan === 'BAIL' ? ['MAG', 'SES', 'HC'].map(k => b('court', k, X.court[k])) : [`<button type="button" class="chip ${o.court !== 'HC' ? 'on' : ''}" data-efo1="court" data-v="SES">${esc(st.plan === 'APP' ? X.courtApp : X.court.TC)}</button>`, b('court', 'HC', X.court.HC)]).join('')))
+      + (st.plan === 'BAIL' ? row('OFFENCE', b('ser', false, X.ser[0]) + b('ser', true, X.ser[1])) + `<div class="toggles"><label><span>${esc(X.urg)} + ${rupees(EF_URGENT)}</span><input type="checkbox" id="ef_urg" ${o.urg ? 'checked' : ''}></label></div>` : ''); };
   const draw = () => {
     const f = (id, label, ph, ta) => `<div class="field"><label for="${id}">${label}</label>${ta ? `<textarea class="in" id="${id}" rows="${ta}" placeholder="${esc(ph || '')}"></textarea>` : `<input class="in" id="${id}" placeholder="${esc(ph || '')}">`}</div>`;
     openSheet(`<div class="s-head"><div><small style="color:var(--saffron-ink)">${m.free ? 'Engagement form' : esc(matterRef(m)) + ' · engagement form'}</small><h1>${esc(m.title || m.clients)}</h1></div><button class="x" data-act="close" aria-label="Close">${I.x}</button></div>
@@ -418,13 +470,16 @@ function sheetEngage(m, rec) {
           <div class="efplans">${[['55K', 'Standard', '₹55,000', '+ ₹1,000 / date'], ['75K', 'Strategic', '₹75,000', '+ ₹1,500 / date'], ['OTHER', 'Any other plan', 'Your fee', 'Standard work']].map(([k, n, f1, f2]) =>
             `<button type="button" class="efplan ${st.plan === k ? 'on' : ''}" data-efp="${k}"><small>${k === 'OTHER' ? 'Other' : 'Plan ' + k}</small><b>${n}</b><span>${f1}</span><em>${f2}</em></button>`).join('')}</div>
           ${st.plan === 'OTHER' ? `<div class="two"><div class="field"><label for="ef_fee">FEE PER CASE (₹)</label><input class="in" id="ef_fee" inputmode="numeric" placeholder="e.g. 25000"></div><div class="field"><label for="ef_dfee">DATE FEE PER DATE (₹)</label><input class="in" id="ef_dfee" inputmode="numeric" placeholder="e.g. 1000"></div></div>
-<p class="hint" style="margin:0">The form for this plan has no “Our commitments” clause and is signed by the client only.</p>` : ''}` : `<div class="efsec"><span class="lbl">1 · Type of litigation</span>
+<p class="hint" style="margin:0">The form for this plan has no “Our commitments” clause and is signed by the client only.</p>` : ''}` : `<div class="efsec"><span class="lbl">1 · Full case</span>
           <div class="eftypes">${EF_TYPES.map(k => `<button type="button" class="efplan ${st.plan === k ? 'on' : ''}" data-efp="${k}"><b>${EF_NEW[st.lang].names[k]}</b><em>${EF_NEW[st.lang].prep[k]}</em></button>`).join('')}</div>
-          ${st.plan ? `<div class="two"><div class="field"><label for="ef_fee">FEE FOR THE CASE (₹)</label><input class="in" id="ef_fee" inputmode="numeric" placeholder="blank = fill by hand"></div><div class="field"><label for="ef_dfee">FEE FOR EACH DATE (₹)</label><input class="in" id="ef_dfee" inputmode="numeric" placeholder="blank = fill by hand"></div></div>
+          <span class="lbl" style="margin-top:6px">Or only one work</span>
+          <div class="eftypes">${EF_SHORT.map(k => `<button type="button" class="efplan ${st.plan === k ? 'on' : ''}" data-efp="${k}"><b>${EF_NEW[st.lang].names[k]}</b><em>${EF_NEW[st.lang].short.tag[k]}</em></button>`).join('')}</div>
+          ${EF_SHORT.includes(st.plan) ? optBox() : ''}
+          ${st.plan ? `<div class="two"><div class="field"><label for="ef_fee">${EF_SHORT.includes(st.plan) ? 'FEE FOR THIS WORK (₹)' : 'FEE FOR THE CASE (₹)'}</label><input class="in" id="ef_fee" inputmode="numeric" placeholder="blank = fill by hand"></div><div class="field"><label for="ef_dfee">FEE FOR EACH DATE (₹)</label><input class="in" id="ef_dfee" inputmode="numeric" placeholder="${st.plan === 'BAIL' || st.plan === 'APP' ? 'none' : 'blank = fill by hand'}"></div></div>
             <p class="hint" style="margin:0">Your usual fee is filled in. Change it for this client, or clear it to fill by hand on the printed form. <button type="button" class="linkbtn" data-efx="usual" style="margin:0">Save as my usual fee</button></p>` : ''}`}
           <div class="field"><label>LANGUAGE OF THE FORM</label><div class="seg efseg">${[['en', 'English'], ['hi', 'हिंदी']].map(([k, n]) => `<button type="button" class="${st.lang === k ? 'on' : ''}" data-efl="${k}">${n}</button>`).join('')}</div></div></div>
         <div class="efsec"><span class="lbl">2 · Terms and conditions</span>
-          <p class="hint" style="margin:0">Tick each term you want in this form. A term left unticked is not printed, and the clauses are numbered again.${st.plan ? '' : ` <b style="color:var(--saffron-ink)">${old ? 'Choose the plan first.' : 'Choose the type of litigation first to see what it includes and the client’s declaration.'}</b>`}</p>
+          <p class="hint" style="margin:0">Tick each term you want in this form. A term left unticked is not printed, and the clauses are numbered again.${st.plan ? '' : ` <b style="color:var(--saffron-ink)">${old ? 'Choose the plan first.' : 'Choose the full case or the one work first to see what it includes and the client’s declaration.'}</b>`}</p>
           <div class="eftot"><b id="ef_total"></b><span><button type="button" class="linkbtn" data-efall="*">Tick everything</button> <button type="button" class="linkbtn" data-efall="-">Clear everything</button></span></div>
           ${groups().map(group).join('')}</div>
         <details class="efsec efdet" id="ef_det" ${st.detOpen ? 'open' : ''}><summary><span class="lbl">3 · Printed at the top</span><b>${esc((v0.ef_client || '').split('\n')[0] || (m.free ? 'Client and case: optional' : 'Client name blank'))}</b><small>${esc(v0.ef_matter || '')}${v0.ef_matter || m.free ? '' : '<span style="color:var(--saffron-ink)">Matter / case is blank</span>'}</small><em>${m.free ? 'Left blank, lines are printed to fill by hand. Tap to type them.' : 'Taken from the matter. Tap to check or change.'}</em></summary>
@@ -446,7 +501,7 @@ function sheetEngage(m, rec) {
   async function submit(ev) {
     ev.preventDefault();
     const v = keep();
-    if (!st.plan) return toast(old ? 'Choose the plan first' : 'Choose the type of litigation first');
+    if (!st.plan) return toast(old ? 'Choose the plan first' : 'Choose the full case or the one work first');
     const seen = visible(), ticks = seen.filter(k => st.ticks.has(k)), out = ['out.0', 'out.1', 'out.2'].some(k => ticks.includes(k));
     if (!ticks.length) return toast('Tick at least one term');
     if (st.plan === 'OTHER' && !num(v.ef_fee)) return toast('Enter the fee for the other plan');
@@ -456,7 +511,7 @@ function sheetEngage(m, rec) {
     Object.assign(e, { ticks, plan: st.plan, lang: st.lang, paper: paperOf('engage'), date: v.ef_date || todayIso(), ref: m.free ? '' : matterRef(m), u: Date.now(),
       client: v.ef_client.trim(), address: v.ef_addr.trim(), phone: v.ef_phone.trim(), matter: v.ef_matter.trim(), court: v.ef_court.trim(), opp: v.ef_opp.trim(),
       outApplies: out, outFee: ticks.includes('out.0') ? v.ef_out.trim() : '', travel: ticks.includes('out.1') ? v.ef_travel.trim() : '', stay: ticks.includes('out.2') ? v.ef_stay.trim() : '',
-      otherWork: ticks.includes('aOther') ? v.ef_other.trim() : '', fee: EF_PLANS[st.plan] ? EF_PLANS[st.plan].fee : num(v.ef_fee), dateFee: EF_PLANS[st.plan] ? EF_PLANS[st.plan].date : num(v.ef_dfee), scope: st.plan === 'OTHER' ? efStdScope(st.lang === 'hi') : '' }); 
+      opt: EF_SHORT.includes(st.plan) ? { ...st.opt } : undefined, otherWork: ticks.includes('aOther') || ticks.includes('wAPP.0') ? v.ef_other.trim() : '', fee: EF_PLANS[st.plan] ? EF_PLANS[st.plan].fee : num(v.ef_fee), dateFee: EF_PLANS[st.plan] ? EF_PLANS[st.plan].date : num(v.ef_dfee), scope: st.plan === 'OTHER' ? efStdScope(st.lang === 'hi') : '' }); 
     if (!e.state) e.state = 'Made';
     let note = '';
     change(() => { freezeRef(m); m.engage = m.engage || []; if (!rec) m.engage.push(e);
@@ -468,26 +523,34 @@ function sheetEngage(m, rec) {
     try { const r = await makeEngageDoc(m, e); if (r.itemId) change(() => { e.fileId = r.itemId; e.fileName = r.name; e.u = Date.now(); touch(m); }); m.free ? docReady(m, r, 'Form ready', () => sheetEngagePick(), 'Forms already made') : docReady(m, r, 'Engagement form'); }
     catch (er) { toast(er.message); efBack(m); }
   }
+  const addAll = x => x.items.forEach(i => { if (i[0] === 'exclS' || (i[0] === 'excl.2' && st.ticks.has('exclS'))) return; st.ticks.add(i[0]); });
+  const refee = () => { const u = efUsualFor(st.plan, st.opt); st.fee = u.fee; st.dateFee = u.date; };
   draw();
   $('#sheet-root').onclick = ev => {
     const all = ev.target.closest('[data-efall]');
     if (all) { ev.preventDefault(); const k = all.dataset.efall, x = groups().find(y => y.id === k);
-      if (k === '-') st.ticks.clear(); else if (k === '*') groups().filter(y => y.id !== 'cmp' && y.id !== 'out').forEach(y => y.items.forEach(i => st.ticks.add(i[0])));
-      else { const full = ticked(x) === x.items.length; x.items.forEach(i => full ? st.ticks.delete(i[0]) : st.ticks.add(i[0])); }
+      if (k === '-') st.ticks.clear(); else if (k === '*') groups().filter(y => y.id !== 'cmp' && y.id !== 'out').forEach(addAll);
+      else { if (ticked(x) === want(x)) x.items.forEach(i => st.ticks.delete(i[0])); else addAll(x); }
       return paint(); }
-    const b = ev.target.closest('[data-efp],[data-efl],[data-efx]'); if (!b) return;
+    const b = ev.target.closest('[data-efp],[data-efl],[data-efx],[data-efo1]'); if (!b) return;
     const v = keep();
     if (b.dataset.efx === 'made') return sheetEngagePick();
     if (b.dataset.efx === 'back') return m.free ? sheetEngagePick() : sheetFees(m);
-    if (b.dataset.efx === 'usual') { const k = st.plan, u = { fee: num(v.ef_fee) || '', date: num(v.ef_dfee) || '' }; change(d => { d.meta = d.meta || {}; d.meta.efFees = { ...(d.meta.efFees || {}), [k]: u }; }); return toast('Saved as your usual fee for ' + EF_NEW.en.names[k]); }
+    if (b.dataset.efx === 'usual') { const sh = EF_SHORT.includes(st.plan), k = sh ? efRateKey(st.plan, st.opt) : st.plan, u = { fee: (num(v.ef_fee) || 0) - (st.plan === 'BAIL' && st.opt.urg ? EF_URGENT : 0) || '', date: num(v.ef_dfee) || '' }; change(d => { d.meta = d.meta || {}; d.meta.efFees = { ...(d.meta.efFees || {}), [k]: u }; }); return toast('Saved as your usual fee for ' + EF_NEW.en.names[st.plan] + (sh ? ' · ' + efOptText(st.plan, { ...st.opt, urg: false }, false) : ''), 4000); }
+    if (b.dataset.efo1) { const k = b.dataset.efo1, w = b.dataset.v; st.opt[k] = k === 'ser' ? w === 'true' : w; refee(); }
     // another plan: its work and declaration are ticked afresh
-    if (!old && b.dataset.efp && b.dataset.efp !== st.plan) { st.plan = b.dataset.efp; const u = efUsual(st.plan), seen = visible(); st.fee = u.fee; st.dateFee = u.date; [...st.ticks].filter(k => !seen.includes(k)).forEach(k => st.ticks.delete(k)); }
+    if (!old && b.dataset.efp && b.dataset.efp !== st.plan) { st.plan = b.dataset.efp; const u = efUsualFor(st.plan, st.opt), seen = visible(); st.fee = u.fee; st.dateFee = u.date; [...st.ticks].filter(k => !seen.includes(k)).forEach(k => st.ticks.delete(k)); }
     if (old && b.dataset.efp && b.dataset.efp !== st.plan) { st.plan = b.dataset.efp; [...st.ticks].filter(k => /^(std|strat|oth$|fw$|dec)/.test(k)).forEach(k => st.ticks.delete(k)); }
     if (b.dataset.efl) { const was = st.lang; st.lang = b.dataset.efl; if (was !== st.lang && v.ef_client === withDesc(m.clients, was === 'hi')) v.ef_client = withDesc(m.clients, st.lang === 'hi'); }
     const top = $('#sheet-root .sheet')?.scrollTop || 0;
     Object.assign(v0, v); draw(); const sh = $('#sheet-root .sheet'); if (sh) sh.scrollTop = top;
   };
-  $('#sheet-root').onchange = ev => { const i = ev.target.closest('[data-eft]'); if (!i) return; i.checked ? st.ticks.add(i.dataset.eft) : st.ticks.delete(i.dataset.eft); paint(); };
+  $('#sheet-root').onchange = ev => {
+    if (ev.target.id === 'ef_urg') { const v = keep(), top = $('#sheet-root .sheet')?.scrollTop || 0; st.opt.urg = ev.target.checked; refee(); Object.assign(v0, v); draw(); const sh = $('#sheet-root .sheet'); if (sh) sh.scrollTop = top; return; }
+    const i = ev.target.closest('[data-eft]'); if (!i) return; const k = i.dataset.eft;
+    i.checked ? st.ticks.add(k) : st.ticks.delete(k);
+    if (i.checked && EF_EITHER[k]) st.ticks.delete(EF_EITHER[k]);
+    paint(); };
 }
 
 /* ---------- signed / cancel ---------- */
@@ -693,17 +756,19 @@ function efFillOut(m, t) {
 
 /* ---------- More › Fee plans: the take-home posters (A4, colour), English and Hindi ---------- */
 const FEE_PLAN_PDF = { en: ['posters/Litigation_Types_English_A4.pdf', 'Types of Litigation – Saurabh Misra & Associates (English).pdf'], hi: ['posters/Litigation_Types_Hindi_A4.pdf', 'Types of Litigation – Saurabh Misra & Associates (Hindi).pdf'],
+  ben: ['posters/Bail_English_A4.pdf', 'Bail and Applications – Saurabh Misra & Associates (English).pdf'], bhi: ['posters/Bail_Hindi_A4.pdf', 'Bail and Applications – Saurabh Misra & Associates (Hindi).pdf'],
   cen: ['posters/Consultation_English_A4.pdf', 'Consultation – Saurabh Misra & Associates (English).pdf'], chi: ['posters/Consultation_Hindi_A4.pdf', 'Consultation – Saurabh Misra & Associates (Hindi).pdf'] };
 /* the same three sheets as 7680 × 5431 pictures; fetched only when asked for, not kept for offline use */
 const P8 = l => ['1_Comparison', '2_Strategic', '3_Advanced_Strategic'].map(n => 'Poster_' + n + '_' + l + '_8K.png');
-const POSTER_8K = { en: P8('English'), hi: P8('Hindi'), cen: ['Poster_4_Consultation_English_8K.png'], chi: ['Poster_4_Consultation_Hindi_8K.png'] };
+const POSTER_8K = { en: P8('English'), hi: P8('Hindi'), ben: ['Poster_5_Bail_English_8K.png'], bhi: ['Poster_5_Bail_Hindi_8K.png'], cen: ['Poster_4_Consultation_English_8K.png'], chi: ['Poster_4_Consultation_Hindi_8K.png'] };
 async function feePlanBlob(k) { const r = await fetch(FEE_PLAN_PDF[k][0]); if (!r.ok) throw new Error('file not found'); return r.blob(); }
 function sheetFeePlans() {
   const row = (k, label, info) => `<div class="efwait"><div><b>${label}</b><small>${info || 'A4 landscape · colour · 3 pages · with fees'}</small></div>
     <div class="efwbtn"><button type="button" class="act blue" data-fp="share" data-k="${k}">Share (WhatsApp)</button><button type="button" class="act" style="background:var(--chip)" data-fp="open" data-k="${k}">Open / print</button><button type="button" class="act" style="background:var(--chip)" data-fp="dl" data-k="${k}">Download</button>${POSTER_8K[k] ? `<button type="button" class="act" style="background:var(--chip)" data-fp="8k" data-k="${k}">8K picture${POSTER_8K[k].length > 1 ? 's' : ''}</button>` : ''}</div></div>`;
-  openSheet(`<div class="s-head"><div><small>More</small><h1>Types of litigation &amp; consultation</h1></div><button class="x" data-act="close" aria-label="Close">${I.x}</button></div>
+  openSheet(`<div class="s-head"><div><small>More</small><h1>Litigation, bail &amp; consultation</h1></div><button class="x" data-act="close" aria-label="Close">${I.x}</button></div>
     <p class="hint" style="margin:0">Your wall posters in colour. “8K” saves the full-size pictures for a printing press. Share only with clients who have consulted you.</p>
     <div class="efsec"><span class="lbl">Standard, Strategic and Advanced Strategic Litigation</span>${row('en', 'English')}${row('hi', 'हिंदी')}</div>
+    <div class="efsec"><span class="lbl">Bail, discharge and applications</span>${row('ben', 'English', 'A4 landscape · colour · 1 page · with fees')}${row('bhi', 'हिंदी', 'A4 landscape · colour · 1 page · with fees')}</div>
     <div class="efsec"><span class="lbl">Consultation – oral ₹5,500 · written ₹11,000</span>${row('cen', 'English', 'A4 landscape · colour · 1 page · with fees')}${row('chi', 'हिंदी', 'A4 landscape · colour · 1 page · with fees')}</div>`);
   $('#sheet-root').onclick = async ev => {
     const b = ev.target.closest('[data-fp]'); if (!b) return;
