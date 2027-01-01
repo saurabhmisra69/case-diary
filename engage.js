@@ -790,6 +790,36 @@ function sheetFeePlans() {
 }
 document.addEventListener('click', ev => { if (ev.target.closest('[data-act="feeplans"]')) sheetFeePlans(); });
 
+/* ---------- More › Client guides: what Strategic, Advanced Strategic and a written opinion are, for a client who asks ---------- */
+const GUIDES = [['Strategic_Litigation', 'Strategic Litigation', 3], ['Advanced_Strategic_Litigation', 'Advanced Strategic Litigation', 4], ['Written_Legal_Opinion', 'Written Legal Opinion', 3]];
+function sheetGuides() {
+  openSheet(`<div class="s-head"><div><small>More</small><h1>Client guides</h1></div><button class="x" data-act="close" aria-label="Close">${I.x}</button></div>
+    <p class="hint" style="margin:0">Each step explained: what we do, what the client gets and how it helps him. No fees are shown. Send only to a person who asks you or has consulted you.</p>
+    ${GUIDES.map(([f, n, pg]) => `<div class="efsec"><span class="lbl">${n}</span>${['English', 'Hindi'].map(l => `<div class="efwait"><div><b>${l === 'Hindi' ? 'हिंदी' : l}</b><small>A4 · colour · ${pg} pages</small></div>
+      <div class="efwbtn">${[['share', 'Share (WhatsApp)'], ['open', 'Open / print'], ['pdf', 'Download PDF'], ['word', 'Open in Word']].map(([k, t], i) => `<button type="button" class="act ${i ? '' : 'blue'}" ${i ? 'style="background:var(--chip)"' : ''} data-gd="${k}" data-f="${f}" data-l="${l}">${t}</button>`).join('')}</div></div>`).join('')}</div>`).join('')}
+    <p class="hint">Open in Word saves a fresh copy in OneDrive › SM Chambers data › Forms. Changes you make there stay in that copy only.</p>`);
+  $('#sheet-root').onclick = async ev => {
+    const b = ev.target.closest('[data-gd]'); if (!b) return;
+    const { gd, f, l } = b.dataset, path = `guides/Guide_${f}_${l}.`, title = GUIDES.find(x => x[0] === f)[1], name = `${title} – Saurabh Misra & Associates (${l})`, t = b.textContent;
+    if (gd === 'open') return void window.open(path + 'pdf', '_blank');
+    b.textContent = 'Preparing…';
+    try {
+      const ext = gd === 'word' ? 'docx' : 'pdf', r = await fetch(path + ext); if (!r.ok) throw new Error('file not found');
+      const blob = await r.blob(), type = ext === 'pdf' ? 'application/pdf' : 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', files = [new File([blob], name + '.' + ext, { type })];
+      if (gd === 'share' && navigator.canShare && navigator.canShare({ files })) { try { await navigator.share({ files, title: name }); } catch (er) {} }
+      else if (gd === 'word') {
+        let dir; try { dir = await getItem(drivePath(DIARY_DIR + '/Forms')); } catch (er) { dir = await makeFolder((await getItem(drivePath(DIARY_DIR))).id, 'Forms'); }
+        const now = new Date(), nm = cleanName(`Guide ${title} ${l} ${dmy(todayIso())} ${String(now.getHours()).padStart(2, '0')}${String(now.getMinutes()).padStart(2, '0')}${String(now.getSeconds()).padStart(2, '0')}`) + '.docx';   // the time keeps an edited copy from being replaced
+        const it = await uploadFile(dir.id, new File([blob], nm, { type }), nm);
+        await openNative(it.id && it.parentReference ? it : await getItem(it.id || drivePath(DIARY_DIR + '/Forms/' + nm)));
+      }
+      else { const x = document.createElement('a'); x.href = URL.createObjectURL(blob); x.download = files[0].name; document.body.appendChild(x); x.click(); x.remove(); toast('Saved to Downloads'); }
+    } catch (er) { toast('Could not open the guide: ' + er.message, 5000); }
+    b.textContent = t;
+  };
+}
+document.addEventListener('click', ev => { if (ev.target.closest('[data-act="guides"]')) sheetGuides(); });
+
 /* ---------- More › Vakalatnama: the advocate's own blank vakalatnama (Word) ---------- */
 const VAK_FILE = ['forms/Vakalatnama_General.docx', 'Vakalatnama_General.docx'];
 async function vakBlob() { const r = await fetch(VAK_FILE[0]); if (!r.ok) throw new Error('file not found'); return r.blob(); }

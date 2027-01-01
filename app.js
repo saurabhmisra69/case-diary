@@ -3,7 +3,7 @@
    Code only in this repository; all case data lives in the user's own OneDrive. */
 'use strict';
 
-const APP_VERSION = '1.130.1';   // fallback only: the version shown is read live from sw.js (see welcome.js)
+const APP_VERSION = '1.131.0';   // fallback only: the version shown is read live from sw.js (see welcome.js)
 const CLIENT_ID = 'df289e5d-2a3c-4280-b4be-b440bfe8ea8b';
 const SCOPES = ['User.Read', 'Files.ReadWrite', 'Calendars.ReadWrite'];
 const DIARY_DIR = 'Case Diary';
@@ -599,6 +599,7 @@ function viewMore() {
     <button data-act="consultmore">Consultation <small>for a new client or a client already in the app</small></button>
     <button data-act="efmore">Engagement form <small>type of litigation, fee and terms, each with a check box</small></button>
     <button data-act="vakalat">Vakalatnama <small>your blank vakalatnama (Word) — open, print, share</small></button>
+    <button data-act="guides">Client guides <small>what Strategic, Advanced Strategic and a written opinion are, English and Hindi, PDF and Word</small></button>
     <button data-act="feeplans">Litigation, bail &amp; consultation <small>fee posters in English and Hindi, colour PDF and 8K</small></button>
     <button data-act="conflict">Conflict check <small>before taking a new matter</small></button>
     <button data-act="paper">Paper size <small>A4 or Legal for each kind of document</small></button>
