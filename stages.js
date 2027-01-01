@@ -95,7 +95,8 @@ function pipelineToday() {
 }
 
 /* Clients: a new client before any matter */
-function sheetNewClient(only) {   // only: from More › Client details, saves the client and nothing else
+function sheetNewClient(mode) {   // true: from More › Client details, saves the client only · 'consult': from More › Consultation, a short form that opens the consultation
+  const only = mode === true, quick = mode === 'consult';
   openSheet(`<div class="s-head"><div><small style="color:var(--hc)">Clients</small><h1>New client</h1></div><button class="x" data-act="close" aria-label="Close">${I.x}</button></div>
     <form id="nc_form" class="grp" style="gap:12px" autocomplete="off">
       <div class="field"><label for="nc_name">Client name</label><input class="in" id="nc_name" required placeholder="e.g. Anuj Gupta, or M/s Maa Gayatri Enterprises"></div>
@@ -110,6 +111,14 @@ function sheetNewClient(only) {   // only: from More › Client details, saves t
       <div class="field"><label for="nc_notes">Referred by / notes</label><textarea class="in" id="nc_notes" rows="2"></textarea></div>
       ${only ? '<button class="save" type="submit">Save client</button></form>' : `<div class="field"><label for="nc_about">What he has come for <small>(for the consultation)</small></label><input class="in" id="nc_about" placeholder="e.g. FIR lodged against him; wants anticipatory bail"></div>
       <button class="save" type="submit">Save and start consultation</button><button type="button" class="ghost" data-nc="only">Save client only</button></form>`}`);
+  if (quick) {   // name, mobile and what he has come for first; everything else folded away
+    const form = $('#nc_form'), box = id => $('#nc_' + id).closest('.field'), wrap = el => el.parentElement === form ? el : el.parentElement;
+    $('.sheet h1').textContent = 'Consultation: new client';
+    const more = document.createElement('details'); more.innerHTML = '<summary style="cursor:pointer;font-weight:700">More details <small style="font-weight:500;color:var(--muted)">(optional, can be added later)</small></summary><div class="grp" style="gap:12px;margin-top:12px"></div>';
+    const keep = [wrap(box('name')), $('#nc_same'), wrap(box('phone')), wrap(box('address')), wrap(box('about'))], btns = [...form.querySelectorAll(':scope > button')];
+    [...form.children].filter(c => !keep.includes(c) && !btns.includes(c)).forEach(c => more.lastElementChild.append(c));
+    form.append(...keep, more, ...btns); btns[0].textContent = 'Save and open consultation'; if (btns[1]) btns[1].remove();
+  }
   const nm = $('#nc_name'); relToggle('nc', nm);
   nm.oninput = () => { const k = clientKey(nm.value), g = k && clientGroups().find(x => x.key === k); $('#nc_same').textContent = g ? 'Already a client: ' + g.name + ' (' + g.ms.length + ' matter' + (g.ms.length === 1 ? '' : 's') + '). Saving adds these details to him.' : ''; };
   const save = startConsult => {

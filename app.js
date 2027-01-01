@@ -3,7 +3,7 @@
    Code only in this repository; all case data lives in the user's own OneDrive. */
 'use strict';
 
-const APP_VERSION = '1.127.1';   // fallback only: the version shown is read live from sw.js (see welcome.js)
+const APP_VERSION = '1.128.0';   // fallback only: the version shown is read live from sw.js (see welcome.js)
 const CLIENT_ID = 'df289e5d-2a3c-4280-b4be-b440bfe8ea8b';
 const SCOPES = ['User.Read', 'Files.ReadWrite', 'Calendars.ReadWrite'];
 const DIARY_DIR = 'Case Diary';
@@ -596,7 +596,7 @@ function viewMore() {
     <button data-act="library">Judgment library <small>your own judgments, searchable</small></button>
     <button data-act="templates">My templates <small>made from your past drafts</small></button>
     <button data-act="cldetails">Client details <small>add a new client, or change a client's details</small></button>
-    <button data-act="consultmore">Consultation <small>open a consultation matter for a client</small></button>
+    <button data-act="consultmore">Consultation <small>for a new client or a client already in the app</small></button>
     <button data-act="efmore">Engagement form <small>type of litigation, fee and terms, each with a check box</small></button>
     <button data-act="vakalat">Vakalatnama <small>your blank vakalatnama (Word) — open, print, share</small></button>
     <button data-act="feeplans">Types of litigation &amp; consultation <small>take-home poster PDFs, English and Hindi, A4 black and white</small></button>

@@ -630,14 +630,14 @@ function sheetPickClient(kind) {
   const ini = n => esc(String(n || '?').replace(/^(M\/s\.?|Smt\.?|Shri|Sri|Dr\.?|Mr\.?|Mrs\.?)\s+/i, '').split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase());
   const row = g => `<button class="frow" data-efcg="${esc(g.key)}"><span class="ficon" style="background:var(--hc-soft);color:var(--hc)">${ini(g.name)}</span><span class="fname">${esc(g.name)}<small>${g.ms.length} matter${g.ms.length === 1 ? '' : 's'}${g.phone ? ' · ' + esc(g.phone) : ''}</small></span></button>`;
   openSheet(`<div class="s-head"><div><small>More</small><h1>${consult ? 'Consultation' : 'Client details'}</h1></div><button class="x" data-act="close" aria-label="Close">${I.x}</button></div>
-    ${consult ? '<p class="hint" style="margin:0">Pick the client. A fresh consultation matter opens with its reference.</p>' : '<button class="save" data-efcn="1" style="width:100%">+ New client</button><p class="hint" style="margin:0">Or pick a client to see or change his details.</p>'}
+    ${consult ? '<button class="save" data-efcn="1" style="width:100%">+ New client</button><p class="hint" style="margin:0">Or pick a client already in the app. A fresh consultation matter opens with its reference.</p>' : '<button class="save" data-efcn="1" style="width:100%">+ New client</button><p class="hint" style="margin:0">Or pick a client to see or change his details.</p>'}
     <label class="search" style="border:2px solid var(--line)">${I.search}<input type="search" id="efcl_q" placeholder="Search client"></label>
     <div class="flist" id="efcl_list"></div>`);
   const draw = q => { const k = String(q || '').toLowerCase().trim(); const hit = k ? gs.filter(g => (g.name + ' ' + (g.phone || '')).toLowerCase().includes(k)) : gs;
-    $('#efcl_list').innerHTML = hit.slice(0, 60).map(row).join('') || `<p class="empty">No client found.${consult ? ' Add him first in More › Client details.' : ''}</p>`; };
+    $('#efcl_list').innerHTML = hit.slice(0, 60).map(row).join('') || `<p class="empty">No client found.${consult ? ' Tap “+ New client”.' : ''}</p>`; };
   draw(''); $('#efcl_q').oninput = ev => draw(ev.target.value);
   $('#sheet-root').onclick = ev => {
-    if (ev.target.closest('[data-efcn]')) return sheetNewClient(true);
+    if (ev.target.closest('[data-efcn]')) return sheetNewClient(consult ? 'consult' : true);
     const b = ev.target.closest('[data-efcg]'); if (!b) return;
     const g = gs.find(x => x.key === b.dataset.efcg); if (!g) return;
     consult ? sheetConsultFor(g) : sheetClientEdit(g.key);
