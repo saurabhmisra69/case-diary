@@ -652,3 +652,7 @@ html.welcoming,html.welcoming body{overflow:hidden}
 .fd-row{display:flex;flex-direction:column;gap:3px;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);background:none;padding:12px 2px;font:inherit;color:inherit;cursor:pointer}
 .fd-row small{color:var(--muted);font-size:12.5px}
 .df-who{min-height:36px;border:1px solid var(--line);border-radius:6px;background:#fff;font:inherit;font-size:13px;padding:4px 8px;max-width:100%}
+/* the gold Fees button on More */
+.menu .gold-btn{background:linear-gradient(135deg,#F9E08A 0%,#E9B93A 38%,#FFE9A0 55%,#D99A1C 100%);color:#2A1B00;border:2px solid #B67A0A;box-shadow:0 3px 10px rgba(201,150,30,.45);font-size:18px;font-weight:800;min-height:68px}
+.menu .gold-btn small{color:#3D2800;font-weight:700}
+.menu .gold-btn:active{filter:brightness(.94)}

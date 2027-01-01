@@ -3,7 +3,7 @@
    Code only in this repository; all case data lives in the user's own OneDrive. */
 'use strict';
 
-const APP_VERSION = '1.133.0';   // fallback only: the version shown is read live from sw.js (see welcome.js)
+const APP_VERSION = '1.133.1';   // fallback only: the version shown is read live from sw.js (see welcome.js)
 const CLIENT_ID = 'df289e5d-2a3c-4280-b4be-b440bfe8ea8b';
 const SCOPES = ['User.Read', 'Files.ReadWrite', 'Calendars.ReadWrite'];
 const DIARY_DIR = 'Case Diary';
@@ -585,7 +585,7 @@ function viewMore() {
     <div class="card"><b style="display:block;font-size:17px">Saurabh Misra &amp; Associates – Chambers</b><small style="color:var(--muted)">SM Chambers</small><div class="kv" style="margin-top:10px"><span>Signed in as</span><b>${esc(S.account?.username || '')}</b><span>Matters</span><b>${n}</b><span>Saved in</span><b>OneDrive › SM Chambers data</b><span>Version</span><b><span data-smver>${window.SM_VERSION || APP_VERSION}</span>${window.SM_UPDATED ? ' · updated ' + window.SM_UPDATED : ''}</b></div></div>
     ${typeof langSwitch === 'function' ? langSwitch() : ''}
     <button data-act="dashboard">Practice dashboard <small>matters, results, income</small></button>
-    <button data-act="tab" data-tab="fees">Fees <small>enter every fee and expense here</small></button>
+    <button class="gold-btn" data-act="tab" data-tab="fees"><span>₹ Fees</span> <small>enter every fee and expense here</small></button>
     <button data-act="causelist" data-day="${S.day}">Cause list in Word <small>on your letterhead</small></button>
     <button data-act="lock">App lock <small>${typeof hasPin === 'function' && hasPin() ? 'PIN set · locks after 5 min' : 'set a PIN'}</small></button>
     <button data-act="offbackup">Download full backup <small>${typeof lastOffline === 'function' && lastOffline() ? 'last ' + dmy(lastOffline().slice(0, 10)) : 'Excel + data file, for a pen drive'}</small></button>
