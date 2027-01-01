@@ -234,6 +234,14 @@ function efChildren(D, e, head) {
   return kids;
 }
 
+/* ---------- a form made on its own, without any matter (More › Engagement form) ----------
+   Kept in meta.engageFree (joined entry by entry when two devices sync, see merge in app.js); files go to SM Chambers data › Forms.
+   efFree() stands in for the matter, so making, sharing, signing and cancelling work the same way. */
+const efFree = () => ({ free: true, id: 'free', ref: 'Engagement form', clients: '', title: 'Plan, terms and conditions', hearings: [],
+  get engage() { const d = S.data.meta = S.data.meta || {}; return d.engageFree = d.engageFree || []; }, set engage(v) { S.data.meta.engageFree = v; } });
+const efMatter = id => id === 'free' ? efFree() : find(id);
+async function formsDir() { try { return await getItem(drivePath(DIARY_DIR + '/Forms')); } catch (er) { return makeFolder((await getItem(drivePath(DIARY_DIR))).id, 'Forms'); } }
+
 async function makeEngageDoc(m, e) {
   const D = window.docx; if (!D) throw new Error('Word library still loading, try again');
   const kids = efChildren(D, e, letterhead(D));
@@ -241,9 +249,9 @@ async function makeEngageDoc(m, e) {
   const doc = new D.Document({ creator: 'Saurabh Misra', styles: { default: { document: { run: { font: e.lang === 'hi' ? 'Mangal' : 'Times New Roman', size: 22 } } } },
     sections: [{ properties: { page: pageFor(e.paper || 'A4', 'A4', { top: 900, bottom: 1080, left: 1440, right: 1440 }) }, footers: { default: footer }, children: kids }] });
   const blob = await D.Packer.toBlob(doc);
-  const name = cleanName('Engagement Form ' + (e.plan === 'OTHER' ? 'Other plan' : 'Plan ' + e.plan) + (e.lang === 'hi' ? ' Hindi' : '') + ' ' + dmy(e.date) + (e.state === 'Cancelled' ? ' CANCELLED' : '')) + '.docx';
+  const name = cleanName('Engagement Form ' + (e.plan === 'OTHER' ? 'Other plan' : 'Plan ' + e.plan) + (e.lang === 'hi' ? ' Hindi' : '') + ' ' + dmy(e.date) + (m.free ? ' ' + ((e.client || '').split('\n')[0].slice(0, 40) + ' ' + e.id.slice(-4)).trim() : '') + (e.state === 'Cancelled' ? ' CANCELLED' : '')) + '.docx';
   let itemId = '', where = '';
-  if (m.folderId) { try { const dir = await feeFolder(m, true); itemId = (await uploadFile(dir.id, new File([blob], name), name)).id; where = dir.name; } catch (er) {} }
+  if (m.free || m.folderId) { try { const dir = m.free ? await formsDir() : await feeFolder(m, true); itemId = (await uploadFile(dir.id, new File([blob], name), name)).id; where = dir.name; } catch (er) {} }
   return { blob, name, itemId, where };
 }
 
@@ -268,9 +276,9 @@ const efLive = m => (m.engage || []).filter(x => x.state !== 'Cancelled');
 
 /* ---------- form sheet ---------- */
 function sheetEngage(m, rec) {
-  if (!m.clientCode) return askCode(m, () => sheetEngage(m, rec));
-  const prev = rec || efLive(m).slice(-1)[0];
-  const ci = typeof clientInfo === 'function' ? clientInfo(m.clients) : {};
+  if (!m.free && !m.clientCode) return askCode(m, () => sheetEngage(m, rec));
+  const prev = rec || (m.free ? null : efLive(m).slice(-1)[0]);   // a form on its own always starts blank
+  const ci = m.free ? {} : typeof clientInfo === 'function' ? clientInfo(m.clients) : {};
   const oppGuess = ((m.title || '').split(/\s+(?:v\.?|vs\.?|versus)\s+/i)[1] || '').trim();
   // a new form starts with nothing chosen: no plan, no term. Opening a form already made shows what was chosen for it.
   const st = { plan: rec ? rec.plan : '', lang: prev ? prev.lang : 'en', apply: true, ticks: new Set(), cmpOpen: false, detOpen: false,
@@ -279,8 +287,8 @@ function sheetEngage(m, rec) {
     (rec.ticks || efGroups(rec.plan, false).filter(x => x.id !== 'out' || out).flatMap(x => x.items.map(i => i[0]))).forEach(k => st.ticks.add(k)); }
   if (prev && prev.paper) PAPER_NOW.engage = prev.paper; else delete PAPER_NOW.engage;
   const v0 = {
-    ef_client: prev ? prev.client : withDesc(m.clients, st.lang === 'hi'), ef_addr: prev ? prev.address : (ci.address || ''), ef_phone: prev ? prev.phone : [ci.phone || m.phone, ci.email || m.email].filter(Boolean).join(' / '),
-    ef_matter: prev ? prev.matter : (m.stage === 'consult' && / – consultation$/.test(m.title || '') ? '' : m.stage === 'consult' ? (m.notes || '') : [m.title, [m.type, m.caseNo].filter(Boolean).join(' ')].filter(Boolean).join(' — ')), ef_court: prev ? prev.court : (m.court || ''), ef_opp: prev ? prev.opp : oppGuess,
+    ef_client: prev ? prev.client : m.free ? '' : withDesc(m.clients, st.lang === 'hi'), ef_addr: prev ? prev.address : (ci.address || ''), ef_phone: prev ? prev.phone : [ci.phone || m.phone, ci.email || m.email].filter(Boolean).join(' / '),
+    ef_matter: prev ? prev.matter : m.free ? '' : (m.stage === 'consult' && / – consultation$/.test(m.title || '') ? '' : m.stage === 'consult' ? (m.notes || '') : [m.title, [m.type, m.caseNo].filter(Boolean).join(' ')].filter(Boolean).join(' — ')), ef_court: prev ? prev.court : (m.court || ''), ef_opp: prev ? prev.opp : oppGuess,
     ef_date: todayIso(), ef_out: prev ? prev.outFee || '' : '', ef_travel: prev ? prev.travel || '' : '', ef_stay: prev ? prev.stay || '' : '' };
   const keep = () => { const v = {}; document.querySelectorAll('#efform [id^="ef_"]').forEach(el => { v[el.id] = el.value; }); st.apply = $('#ef_apply')?.checked ?? st.apply; st.cmpOpen = $('#ef_cmp')?.open ?? st.cmpOpen; st.detOpen = $('#ef_det')?.open ?? st.detOpen; if (st.plan === 'OTHER') { st.fee = v.ef_fee ?? st.fee; st.dateFee = v.ef_dfee ?? st.dateFee; } return v; };
   const restore = v => Object.entries(v).forEach(([id, val]) => { const el = $('#' + id); if (el && val !== undefined) el.value = val; });
@@ -303,7 +311,8 @@ function sheetEngage(m, rec) {
   };
   const draw = () => {
     const f = (id, label, ph, ta) => `<div class="field"><label for="${id}">${label}</label>${ta ? `<textarea class="in" id="${id}" rows="${ta}" placeholder="${esc(ph || '')}"></textarea>` : `<input class="in" id="${id}" placeholder="${esc(ph || '')}">`}</div>`;
-    openSheet(`<div class="s-head"><div><small style="color:var(--saffron-ink)">${esc(matterRef(m))} · engagement form</small><h1>${esc(m.title || m.clients)}</h1></div><button class="x" data-act="close" aria-label="Close">${I.x}</button></div>
+    openSheet(`<div class="s-head"><div><small style="color:var(--saffron-ink)">${m.free ? 'Engagement form' : esc(matterRef(m)) + ' · engagement form'}</small><h1>${esc(m.title || m.clients)}</h1></div><button class="x" data-act="close" aria-label="Close">${I.x}</button></div>
+      ${m.free && !rec && efMadeCount() ? `<button type="button" class="linkbtn" data-efx="made" style="text-align:left">Forms already made (${efMadeCount()}) ›</button>` : ''}
       <form id="efform" class="grp" style="gap:12px">
         <div class="efsec"><span class="lbl">1 · Plan</span>
           <div class="efplans">${[['55K', 'Standard', '₹55,000', '+ ₹1,000 / date'], ['75K', 'Strategic', '₹75,000', '+ ₹1,500 / date'], ['OTHER', 'Any other plan', 'Your fee', 'Standard work']].map(([k, n, f1, f2]) =>
@@ -315,17 +324,20 @@ function sheetEngage(m, rec) {
           <p class="hint" style="margin:0">Tick each term you want in this form. A term left unticked is not printed, and the clauses are numbered again.${st.plan ? '' : ' <b style="color:var(--saffron-ink)">Choose the plan first to see its work and the client’s declaration.</b>'}</p>
           <div class="eftot"><b id="ef_total"></b><span><button type="button" class="linkbtn" data-efall="*">Tick everything</button> <button type="button" class="linkbtn" data-efall="-">Clear everything</button></span></div>
           ${groups().map(group).join('')}</div>
-        <details class="efsec efdet" id="ef_det" ${st.detOpen ? 'open' : ''}><summary><span class="lbl">3 · Printed at the top</span><b>${esc((v0.ef_client || '').split('\n')[0] || 'Client name blank')}</b><small>${esc(v0.ef_matter || '')}${v0.ef_matter ? '' : '<span style="color:var(--saffron-ink)">Matter / case is blank</span>'}</small><em>Taken from the matter. Tap to check or change.</em></summary>
+        <details class="efsec efdet" id="ef_det" ${st.detOpen ? 'open' : ''}><summary><span class="lbl">3 · Printed at the top</span><b>${esc((v0.ef_client || '').split('\n')[0] || (m.free ? 'Client and case: optional' : 'Client name blank'))}</b><small>${esc(v0.ef_matter || '')}${v0.ef_matter || m.free ? '' : '<span style="color:var(--saffron-ink)">Matter / case is blank</span>'}</small><em>${m.free ? 'Left blank, lines are printed to fill by hand. Tap to type them.' : 'Taken from the matter. Tap to check or change.'}</em></summary>
           ${f('ef_client', 'CLIENT NAME')}${f('ef_addr', 'ADDRESS', '', 2)}${f('ef_phone', 'PHONE / E-MAIL')}
-          ${f('ef_matter', 'MATTER / CASE', 'e.g. Bail application – FIR 286/2026, P.S. Vibhuti Khand', 2)}${f('ef_court', 'HON\'BLE COURT / FORUM', 'e.g. High Court, Lucknow Bench')}${f('ef_opp', 'OPPOSITE PARTY')}</details>
+          ${f('ef_matter', 'MATTER / CASE', 'e.g. Bail application – FIR 286/2026, P.S. Vibhuti Khand', 2)}${f('ef_court', 'HON\'BLE COURT / FORUM', 'e.g. High Court, Lucknow Bench')}${f('ef_opp', 'OPPOSITE PARTY')}${m.free ? `<datalist id="ef_dl">${clientGroups().filter(x => x.key !== '(no client name)').map(x => `<option value="${esc(x.name)}">`).join('')}</datalist>` : ''}</details>
         <div class="efsec"><span class="lbl">4 · Print</span>
           <div class="field"><label for="ef_date">DATE ON THE FORM</label><input class="in" type="date" id="ef_date"></div>
           ${paperSwitch('engage')}
-          <div class="toggles"><label><span>Set this plan's fee and date fee on the matter</span><input type="checkbox" id="ef_apply" ${st.apply ? 'checked' : ''}></label></div></div>
+          ${m.free ? '' : `<div class="toggles"><label><span>Set this plan's fee and date fee on the matter</span><input type="checkbox" id="ef_apply" ${st.apply ? 'checked' : ''}></label></div>`}</div>
         <button class="save" type="submit">${rec ? 'Save and remake form' : 'Make engagement form'}</button>
-        <button type="button" class="linkbtn" data-efx="back">‹ Back to Fees &amp; payments</button>
+        ${m.free && !rec ? '' : `<button type="button" class="linkbtn" data-efx="back">‹ ${m.free ? 'Forms already made' : 'Back to Fees &amp; payments'}</button>`}
       </form>`);
     restore(Object.assign({}, v0, { ef_fee: st.fee, ef_dfee: st.dateFee })); paint();
+    if (m.free) { const c = $('#ef_client'); c.setAttribute('list', 'ef_dl');   // a saved client's address and phone fill in by themselves
+      c.onchange = () => { const k = clientKey(c.value), x = k && clientGroups().find(y => y.key === k); if (!x) return; const i = clientInfo(x.name) || {};
+        if (!$('#ef_addr').value) $('#ef_addr').value = i.address || ''; if (!$('#ef_phone').value) $('#ef_phone').value = [i.phone || x.phone, i.email].filter(Boolean).join(' / '); }; }
     $('#efform').onsubmit = submit;
   };
   async function submit(ev) {
@@ -338,7 +350,7 @@ function sheetEngage(m, rec) {
     const none = groups().filter(x => x.id !== 'cmp' && x.id !== 'out' && !ticked(x)).map(x => '• ' + x.t);
     if (none.length && !confirm('Nothing is ticked under:\n' + none.join('\n') + '\n\nThe form will be printed without these. Make it?')) return;
     const e = rec || { id: uid() };
-    Object.assign(e, { ticks, plan: st.plan, lang: st.lang, paper: paperOf('engage'), date: v.ef_date || todayIso(), ref: matterRef(m),
+    Object.assign(e, { ticks, plan: st.plan, lang: st.lang, paper: paperOf('engage'), date: v.ef_date || todayIso(), ref: m.free ? '' : matterRef(m), u: Date.now(),
       client: v.ef_client.trim(), address: v.ef_addr.trim(), phone: v.ef_phone.trim(), matter: v.ef_matter.trim(), court: v.ef_court.trim(), opp: v.ef_opp.trim(),
       outApplies: out, outFee: ticks.includes('out.0') ? v.ef_out.trim() : '', travel: ticks.includes('out.1') ? v.ef_travel.trim() : '', stay: ticks.includes('out.2') ? v.ef_stay.trim() : '',
       fee: st.plan === 'OTHER' ? num(v.ef_fee) : EF_PLANS[st.plan].fee, dateFee: st.plan === 'OTHER' ? num(v.ef_dfee) : EF_PLANS[st.plan].date, scope: st.plan === 'OTHER' ? efStdScope(st.lang === 'hi') : '' }); 
@@ -346,12 +358,12 @@ function sheetEngage(m, rec) {
     let note = '';
     change(() => { freezeRef(m); m.engage = m.engage || []; if (!rec) m.engage.push(e);
       if (m.stage === 'consult' && / – consultation$/.test(m.title || '') && e.matter) m.title = (typeof clientName === 'function' ? clientName(m.clients) : m.clients) + ' – ' + e.matter.split('\n')[0];
-      if (st.apply) note = efApplyFees(m, e);
+      if (st.apply && !m.free) note = efApplyFees(m, e);
       logChange(m, 'Engagement form ' + (rec ? 'remade' : 'made') + ': ' + (e.plan === 'OTHER' ? 'other plan ' + rupees(e.fee) : 'Plan ' + e.plan) + (e.lang === 'hi' ? ' (Hindi)' : '')); touch(m); });
     if (note) toast(note, 5000);
     openSheet(`<div class="s-head"><div><small>${esc(mref(m))}</small><h1>Making engagement form…</h1></div></div>`);
-    try { const r = await makeEngageDoc(m, e); if (r.itemId) change(() => { e.fileId = r.itemId; e.fileName = r.name; touch(m); }); docReady(m, r, 'Engagement form'); }
-    catch (er) { toast(er.message); sheetFees(m); }
+    try { const r = await makeEngageDoc(m, e); if (r.itemId) change(() => { e.fileId = r.itemId; e.fileName = r.name; e.u = Date.now(); touch(m); }); m.free ? docReady(m, r, 'Form ready', () => sheetEngagePick(), 'Forms already made') : docReady(m, r, 'Engagement form'); }
+    catch (er) { toast(er.message); efBack(m); }
   }
   draw();
   $('#sheet-root').onclick = ev => {
@@ -362,7 +374,8 @@ function sheetEngage(m, rec) {
       return paint(); }
     const b = ev.target.closest('[data-efp],[data-efl],[data-efx]'); if (!b) return;
     const v = keep();
-    if (b.dataset.efx === 'back') return sheetFees(m);
+    if (b.dataset.efx === 'made') return sheetEngagePick();
+    if (b.dataset.efx === 'back') return m.free ? sheetEngagePick() : sheetFees(m);
     // another plan: its work and declaration are ticked afresh
     if (b.dataset.efp && b.dataset.efp !== st.plan) { st.plan = b.dataset.efp; [...st.ticks].filter(k => /^(std|strat|oth$|fw$|dec)/.test(k)).forEach(k => st.ticks.delete(k)); }
     if (b.dataset.efl) { const was = st.lang; st.lang = b.dataset.efl; if (was !== st.lang && v.ef_client === withDesc(m.clients, was === 'hi')) v.ef_client = withDesc(m.clients, st.lang === 'hi'); }
@@ -373,18 +386,18 @@ function sheetEngage(m, rec) {
 }
 
 /* ---------- signed / cancel ---------- */
-const efBack = m => window.__efFromMore ? sheetEngagePick() : sheetFees(m);
+const efBack = m => m.free || window.__efFromMore ? sheetEngagePick() : sheetFees(m);
 async function efUploadSigned(m, e, file, on) {
-  if (!m.folderId) throw new Error('Link the matter folder first, then add the signed copy');
-  const dir = await feeFolder(m, true), ext = (file.name.match(/\.[a-z0-9]+$/i) || ['.jpg'])[0].toLowerCase();
-  const fileName = cleanName('Engagement Form SIGNED ' + dmy(on)) + ext, fileId = (await uploadFile(dir.id, file, fileName)).id;
-  change(() => { const was = e.state === 'Signed'; e.state = 'Signed'; e.signedOn = on; e.signedFileId = fileId; e.signedFileName = fileName;
+  if (!m.free && !m.folderId) throw new Error('Link the matter folder first, then add the signed copy');
+  const dir = m.free ? await formsDir() : await feeFolder(m, true), ext = (file.name.match(/\.[a-z0-9]+$/i) || ['.jpg'])[0].toLowerCase();
+  const fileName = cleanName('Engagement Form SIGNED ' + dmy(on) + (m.free ? ' ' + ((e.client || '').split('\n')[0].slice(0, 40) + ' ' + e.id.slice(-4)).trim() : '')) + ext, fileId = (await uploadFile(dir.id, file, fileName)).id;
+  change(() => { const was = e.state === 'Signed'; e.state = 'Signed'; e.signedOn = on; e.signedFileId = fileId; e.signedFileName = fileName; e.u = Date.now();
     logChange(m, (was ? 'Engagement form signed copy updated' : 'Engagement form signed (' + dmy(on) + ')') + ' · copy saved'); touch(m); });
 }
 async function efShareAgain(m, e) {
   let blob = null, name = e.fileName || 'Engagement Form.docx';
   try { if (e.fileId) { const r = await g('/me/drive/items/' + e.fileId + '/content?format=pdf'); if (r.ok) { blob = await r.blob(); name = name.replace(/\.docx$/i, '.pdf'); } } } catch (er) {}
-  if (!blob) { const r = await makeEngageDoc(m, e); blob = r.blob; name = r.name; if (r.itemId) change(() => { e.fileId = r.itemId; e.fileName = r.name; touch(m); }); }
+  if (!blob) { const r = await makeEngageDoc(m, e); blob = r.blob; name = r.name; if (r.itemId) change(() => { e.fileId = r.itemId; e.fileName = r.name; e.u = Date.now(); touch(m); }); }
   const type = /\.pdf$/i.test(name) ? 'application/pdf' : 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
   const files = [new File([blob], name, { type })];
   if (navigator.canShare && navigator.canShare({ files })) { try { await navigator.share({ files, title: name }); return; } catch (er) { return; } }
@@ -398,7 +411,7 @@ function sheetEngageMark(m, id, what) {
       <form id="efs" class="grp" style="gap:12px"><div class="field"><label for="efs_on">SIGNED ON</label><input class="in" type="date" id="efs_on" value="${esc(e.signedOn || todayIso())}"></div>
       <div class="field"><label>PHOTO / SCAN OF THE SIGNED COPY</label>
         <label class="ghost" style="display:block;text-align:center;cursor:pointer">${e.signedFileId ? 'Replace photo / scan' : '+ Add photo / scan'}<input type="file" id="efs_file" accept="image/*,.pdf,application/pdf" hidden></label>
-        <p class="hint" id="efs_pick" style="margin:6px 0 0">${e.signedFileId ? 'Saved: ' + esc(e.signedFileName || 'signed copy') : 'Saved in the fees folder' + (FEE_DIR_NAME[m.id] ? ' (' + esc(FEE_DIR_NAME[m.id]) + ')' : '') + '. Keep the paper original in the client file.'}</p></div>
+        <p class="hint" id="efs_pick" style="margin:6px 0 0">${e.signedFileId ? 'Saved: ' + esc(e.signedFileName || 'signed copy') : 'Saved in ' + (m.free ? 'SM Chambers data › Forms' : 'the fees folder') + (FEE_DIR_NAME[m.id] ? ' (' + esc(FEE_DIR_NAME[m.id]) + ')' : '') + '. Keep the paper original in the client file.'}</p></div>
       <button class="save" type="submit">${e.state === 'Signed' ? 'Save' : 'Mark signed'}</button><button type="button" class="linkbtn" data-efm="back">‹ Back</button></form>`);
     $('#efs_file').onchange = ev => { st.file = ev.target.files[0] || null; $('#efs_pick').textContent = st.file ? 'Ready to save: ' + st.file.name : ''; };
     $('#sheet-root').onclick = ev => { if (ev.target.closest('[data-efm="back"]')) efBack(m); };
@@ -410,7 +423,7 @@ function sheetEngageMark(m, id, what) {
         openSheet(`<div class="s-head"><div><small>${esc(mref(m))}</small><h1>Saving signed copy…</h1></div></div>`);
         try { await efUploadSigned(m, e, st.file, on); saved = true; } catch (er) { toast('Could not save the signed copy: ' + er.message, 5000); }
       }
-      if (!saved) change(() => { e.state = 'Signed'; e.signedOn = on; logChange(m, 'Engagement form signed (' + dmy(on) + ')'); touch(m); });
+      if (!saved) change(() => { e.state = 'Signed'; e.signedOn = on; e.u = Date.now(); logChange(m, 'Engagement form signed (' + dmy(on) + ')'); touch(m); });
       const fileId = saved;
       toast(fileId ? 'Signed copy saved' : 'Marked signed'); efBack(m);
     };
@@ -426,12 +439,12 @@ function sheetEngageMark(m, id, what) {
       <div class="field"><label>CONSULTATION FEE</label><div class="chips"><button type="button" class="chip on" data-efpd="paid">Paid</button><button type="button" class="chip" data-efpd="unpaid">Not paid</button></div></div>
       <div class="field" id="efc_modew"><label>MODE</label><div class="chips">${['Cash', 'UPI', 'Cheque', 'NEFT'].map((x, i) => `<button type="button" class="chip ${i === 1 ? 'on' : ''}" data-efmd="${x}">${x}</button>`).join('')}</div></div>
       <div class="toggles"><label><span>Close the matter (client did not engage)</span><input type="checkbox" id="efc_close" checked></label></div></div>
-    <div class="toggles"><label><span>Make a copy marked CANCELLED in the fees folder</span><input type="checkbox" id="efc_doc" checked></label></div>
+    <div class="toggles"><label><span>Make a copy marked CANCELLED in ${m.free ? 'the Forms folder' : 'the fees folder'}</span><input type="checkbox" id="efc_doc" checked></label></div>
     <div class="toggles"><label><span>Then make a fresh form</span><input type="checkbox" id="efc_new"></label></div>
     <button class="save" type="submit" style="background:var(--red)">Cancel form</button><button type="button" class="linkbtn" data-efm="back">‹ Back</button></form>`);
   const st = { paid: true, mode: 'UPI' };
-  const ne = () => { const show = /did not engage/i.test($('#efc_why').value); $('#efc_ne').style.display = show ? '' : 'none'; if (show) $('#efc_new').checked = false; };
-  $('#efc_why').oninput = ne;
+  const ne = () => { const show = !m.free && /did not engage/i.test($('#efc_why').value); $('#efc_ne').style.display = show ? '' : 'none'; if (show) $('#efc_new').checked = false; };
+  $('#efc_why').oninput = ne; if (m.free) ne();
   $('#sheet-root').onclick = ev => {
     if (ev.target.closest('[data-efm="back"]')) return efBack(m);
     const r = ev.target.closest('[data-efr]'); if (r) { $('#efc_why').value = r.dataset.efr; document.querySelectorAll('[data-efr]').forEach(c => c.classList.toggle('on', c === r)); ne(); return; }
@@ -441,9 +454,9 @@ function sheetEngageMark(m, id, what) {
   $('#efc').onsubmit = async ev => {
     ev.preventDefault();
     const why = $('#efc_why').value.trim(), on = $('#efc_on').value || todayIso(), mk = $('#efc_doc').checked, again = $('#efc_new').checked;
-    const noEngage = /did not engage/i.test(why), cf = noEngage ? num($('#efc_cf').value) : 0, close = noEngage && $('#efc_close').checked;
+    const noEngage = !m.free && /did not engage/i.test(why), cf = noEngage ? num($('#efc_cf').value) : 0, close = noEngage && $('#efc_close').checked;
     change(() => {
-      e.state = 'Cancelled'; e.stateOn = on; e.reason = why;
+      e.state = 'Cancelled'; e.stateOn = on; e.reason = why; e.u = Date.now();
       if (noEngage) {
         // the plan's fee was only proposed: take it off the fees agreed
         m.agreedParts = (m.agreedParts || []).filter(p => !p.ef);
@@ -465,26 +478,29 @@ function sheetEngageMark(m, id, what) {
   };
 }
 
-/* ---------- More › Engagement form: pick the matter; client details and consultation have their own buttons ---------- */
+/* ---------- More › Engagement form opens the form itself, on its own; this page lists the forms already made ---------- */
+const efMadeCount = () => efFree().engage.length + live().reduce((n, m) => n + (m.engage || []).filter(e => e.state === 'Made').length, 0);
 function sheetEngagePick() {
   window.__efFromMore = false;
   const ms = live().slice().sort((a, b) => (b.u || 0) - (a.u || 0));
-  const waiting = ms.flatMap(m => (m.engage || []).filter(e => e.state === 'Made').map(e => [m, e])).sort((x, y) => (x[1].date || '').localeCompare(y[1].date || ''));
+  const waiting = [efFree(), ...ms].flatMap(m => (m.engage || []).filter(e => e.state === 'Made').map(e => [m, e])).sort((x, y) => (x[1].date || '').localeCompare(y[1].date || ''));
+  const done = efFree().engage.filter(e => e.state !== 'Made').sort((x, y) => (y.date || '').localeCompare(x.date || ''));
   const ini = m => esc(String((typeof clientName === 'function' ? clientName(m.clients) : m.clients) || m.title || '?').replace(/^(M\/s\.?|Smt\.?|Shri|Sri|Dr\.?|Mr\.?|Mrs\.?)\s+/i, '').split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase());
   const row = m => `<button class="frow" data-efpick="${m.id}"><span class="ficon" style="background:var(--hc-soft);color:var(--hc)">${ini(m)}</span><span class="fname">${esc(m.title || m.clients || '')}<small>${esc(mref(m))}${m.clients ? ' · ' + esc(typeof clientName === 'function' ? clientName(m.clients) : m.clients) : ''}${efLive(m).length ? ' · form ' + (efLive(m).some(e => e.state === 'Signed') ? 'signed' : 'made') : ''}</small></span></button>`;
   const draw = q => { const k = String(q || '').toLowerCase().trim(); const hit = (k ? ms.filter(m => [m.title, m.clients, mref(m), m.caseNo].join(' ').toLowerCase().includes(k)) : ms).slice(0, 30);
     $('#efpk_list').innerHTML = hit.map(row).join('') || '<p class="empty">No matter found.</p>'; };
-  openSheet(`<div class="s-head"><div><small>More</small><h1>Engagement form</h1></div><button class="x" data-act="close" aria-label="Close">${I.x}</button></div>
+  openSheet(`<div class="s-head"><div><small>More</small><h1>Engagement forms</h1></div><button class="x" data-act="close" aria-label="Close">${I.x}</button></div>
+    <button class="save" data-efnewfree="1" style="width:100%">+ New engagement form</button>
     ${waiting.length ? `<div class="efsec" style="border-color:var(--saffron)"><span class="lbl" style="color:var(--saffron-ink)">Waiting for signature (${waiting.length})</span>
       ${waiting.map(([m, e]) => { const d = Math.max(0, Math.round((new Date(todayIso()) - new Date(e.date)) / 864e5)); return `<div class="efwait">
-        <div><b>${esc((typeof clientName === 'function' ? clientName(m.clients) : m.clients) || m.title || '')}</b><small>${esc(mref(m))} · ${e.plan === 'OTHER' ? 'Other plan ' + rupees(e.fee) : 'Plan ' + e.plan}${e.lang === 'hi' ? ' · हिंदी' : ''} · made ${dmy(e.date)} · ${d ? d + ' day' + (d > 1 ? 's' : '') + ' pending' : 'today'}</small></div>
-        <div class="efwbtn"><label class="act blue">Upload signed copy<input type="file" accept="image/*,.pdf,application/pdf" data-efup="${m.id}|${e.id}" hidden></label><button type="button" class="act" style="background:var(--chip)" data-efw="share" data-v="${m.id}|${e.id}">Share again</button><button type="button" class="act" style="background:var(--chip);color:var(--red)" data-efw="ne" data-v="${m.id}|${e.id}">Did not engage</button></div></div>`; }).join('')}</div>` : ''}
-    <span class="lbl">Choose the matter</span>
-    <p class="hint" style="margin:0">New client or new case? First use “Client details” and “Consultation” in More; the matter then appears here.</p>
+        <div><b>${esc(m.free ? (e.client || '').split('\n')[0] || 'Client name left blank' : (typeof clientName === 'function' ? clientName(m.clients) : m.clients) || m.title || '')}</b><small>${m.free ? 'no matter' : esc(mref(m))} · ${e.plan === 'OTHER' ? 'Other plan ' + rupees(e.fee) : 'Plan ' + e.plan}${e.lang === 'hi' ? ' · हिंदी' : ''} · made ${dmy(e.date)} · ${d ? d + ' day' + (d > 1 ? 's' : '') + ' pending' : 'today'}</small></div>
+        <div class="efwbtn"><label class="act blue">Upload signed copy<input type="file" accept="image/*,.pdf,application/pdf" data-efup="${m.id}|${e.id}" hidden></label><button type="button" class="act" style="background:var(--chip)" data-efw="share" data-v="${m.id}|${e.id}">Share again</button><button type="button" class="act" style="background:var(--chip);color:var(--red)" data-efw="ne" data-v="${m.id}|${e.id}">${m.free ? 'Cancel' : 'Did not engage'}</button>${m.free ? `<button type="button" class="act" style="background:var(--chip)" data-efw="edit" data-v="${m.id}|${e.id}">Open / edit</button><button type="button" class="act" style="background:var(--chip)" data-efw="sign" data-v="${m.id}|${e.id}">Mark signed</button>` : ''}</div></div>`; }).join('')}</div>` : ''}
+    ${done.length ? `<div class="efsec"><span class="lbl">Made without a matter – signed or cancelled</span>${done.map(e => `<div class="efwait"><div><b>${esc((e.client || '').split('\n')[0] || 'Client name left blank')}</b><small>${e.plan === 'OTHER' ? 'Other plan ' + rupees(e.fee) : 'Plan ' + e.plan} · made ${dmy(e.date)} · ${e.state === 'Signed' ? 'signed ' + dmy(e.signedOn) : 'CANCELLED ' + dmy(e.stateOn) + (e.reason ? ' · ' + esc(e.reason) : '')}</small></div>${e.signedFileId ? `<div class="efwbtn"><button type="button" class="act" style="background:var(--chip)" data-efw="view" data-v="free|${e.id}">View signed copy</button></div>` : ''}</div>`).join('')}</div>` : ''}
+    <span class="lbl">Form for a matter already in the app <small style="text-transform:none;letter-spacing:0;font-weight:500">(optional · fills the client and case, and sets the fee)</small></span>
     <label class="search" style="border:2px solid var(--line)">${I.search}<input type="search" id="efpk_q" placeholder="Search name, matter, ref."></label>
     <div class="flist" id="efpk_list"></div>`);
   draw(''); $('#efpk_q').oninput = ev => draw(ev.target.value);
-  const pair = v => { const [mi, ei] = String(v).split('|'), m = find(mi); return [m, m && (m.engage || []).find(x => x.id === ei)]; };
+  const pair = v => { const [mi, ei] = String(v).split('|'), m = efMatter(mi); return [m, m && (m.engage || []).find(x => x.id === ei)]; };
   $('#sheet-root').onchange = async ev => {
     const inp = ev.target.closest('[data-efup]'); if (!inp || !inp.files[0]) return;
     const [m, e] = pair(inp.dataset.efup); if (!m || !e) return;
@@ -495,8 +511,12 @@ function sheetEngagePick() {
   $('#sheet-root').onclick = async ev => {
     const w = ev.target.closest('[data-efw]');
     if (w) { const [m, e] = pair(w.dataset.v); if (!m || !e) return;
+      if (w.dataset.efw === 'edit') return sheetEngage(m, e);
+      if (w.dataset.efw === 'sign') return sheetEngageMark(m, e.id, 'signed');
+      if (w.dataset.efw === 'view') return getItem(e.signedFileId).then(openNative).catch(() => toast('Signed copy not found in OneDrive'));
       if (w.dataset.efw === 'ne') { window.__efFromMore = true; return sheetEngageMark(m, e.id, 'void'); }
       w.textContent = 'Preparing…'; try { await efShareAgain(m, e); } catch (er) { toast('Could not share: ' + er.message); } w.textContent = 'Share again'; return; }
+    if (ev.target.closest('[data-efnewfree]')) return sheetEngage(efFree());
     const b = ev.target.closest('[data-efpick]'); if (b) { const m = find(b.dataset.efpick); if (m) sheetEngage(m); }
   };
 }
@@ -528,7 +548,7 @@ function sheetConsultFor(g) {
   $('#sheet-root').onclick = ev => { if (ev.target.closest('[data-efcb]')) sheetPickClient('consult'); };
 }
 document.addEventListener('click', ev => { const b = ev.target.closest('[data-act="cldetails"],[data-act="consultmore"]'); if (b) sheetPickClient(b.dataset.act === 'consultmore' ? 'consult' : 'details'); });
-document.addEventListener('click', ev => { if (ev.target.closest('[data-act="efmore"]')) sheetEngagePick(); });
+document.addEventListener('click', ev => { if (ev.target.closest('[data-act="efmore"]')) sheetEngage(efFree()); });
 
 /* ---------- the list shown on the Fees page, and the reminder at "Fee received" ---------- */
 function engageSection(m) {
