@@ -678,3 +678,11 @@ html.welcoming,html.welcoming body{overflow:hidden}
 .menu .menu-file.m-silver{border-radius:8px;min-height:66px;justify-content:center}
 .menu .menu-file.m-silver b{font-size:16.5px;font-weight:800}
 .menu .menu-file.m-silver small{font-weight:600}
+/* website calculators on the Limitation page */
+.lim-main .web-calcs{margin-top:6px}
+.web-calcs .menu a span{min-width:0}
+.lim-main .two{grid-template-columns:repeat(2,minmax(0,1fr));align-items:end}
+.lim-main .two .field,.lim-main .two .in{min-width:0}
+.lim-main .two .in{padding:10px 8px;font-size:14px}
+.lim-main .two label{letter-spacing:0}
+@media (min-width:1000px){ .lim-main .web-calcs{grid-column:1/-1} .web-calcs .menu{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px} }

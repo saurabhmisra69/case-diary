@@ -3,7 +3,7 @@
    Code only in this repository; all case data lives in the user's own OneDrive. */
 'use strict';
 
-const APP_VERSION = '1.133.4';   // fallback only: the version shown is read live from sw.js (see welcome.js)
+const APP_VERSION = '1.134.0';   // fallback only: the version shown is read live from sw.js (see welcome.js)
 const CLIENT_ID = 'df289e5d-2a3c-4280-b4be-b440bfe8ea8b';
 const SCOPES = ['User.Read', 'Files.ReadWrite', 'Calendars.ReadWrite'];
 const DIARY_DIR = 'Case Diary';
@@ -596,7 +596,7 @@ function viewMore() {
     <button class="mbtn m-rose" data-act="codes">Client codes <small>client number + initials, e.g. C004-RDP</small></button>
     <button class="mbtn m-silver" data-act="dashboard">Practice dashboard <small>matters, results, income</small></button>
     <button class="mbtn m-silver" data-act="causelist" data-day="${S.day}">Cause list in Word <small>on your letterhead</small></button>
-    <button class="mbtn m-lilac" data-act="tab" data-tab="limit">Limitation calculator <small>last date to file</small></button>
+    <button class="mbtn m-lilac" data-act="tab" data-tab="limit">Limitation &amp; legal calculators <small>last date to file, and 10 more</small></button>
     <button class="mbtn m-peach" data-act="paper">Paper size <small>A4 or Legal for each kind of document</small></button>
     <button class="mbtn m-silver" data-act="lock">App lock <small>${typeof hasPin === 'function' && hasPin() ? 'PIN set · locks after 5 min' : 'set a PIN'}</small></button>
     <button class="mbtn m-silver" data-act="offbackup">Download full backup <small>${typeof lastOffline === 'function' && lastOffline() ? 'last ' + dmy(lastOffline().slice(0, 10)) : 'Excel + data file, for a pen drive'}</small></button>

@@ -459,6 +459,21 @@ function limCalc(s) {
   if (s.ccA && s.ccR && s.ccR >= s.ccA && !r.k.startsWith('ni_')) { excl = diffDays(s.ccA, s.ccR); last = addDays(last, excl); }
   return { r, last, excl, left: diffDays(todayIso(), last), sun: parseIso(last).getDay() === 0 };
 }
+/* the calculators on his website, opened there (not copied here, so the law is corrected in one place only) */
+const WEB_CALCS = [
+  ['Last date for appeal or revision', 'criminal, family, civil, revenue, consumer', 'last-date-for-appeal-or-revision', 'blue'],
+  ['Cheque bounce dates', 'notice and complaint, section 138', 'cheque-bounce-dates', 'orange'],
+  ['Default bail date', 'charge-sheet not filed in 60, 90 or 180 days', 'default-bail-date', 'magenta'],
+  ['IPC to BNS sections', 'old section to new, or new to old', 'ipc-to-bns-section-finder', 'purple'],
+  ['Mutual divorce dates', 'petition and second motion', 'mutual-divorce-dates', 'teal'],
+  ['Arrears of maintenance', 'amount due, and last date for recovery', 'maintenance-arrears', 'green'],
+  ['Shares without a will', 'wife, mother, sons and daughters of a Hindu man', 'shares-without-a-will', 'sky'],
+  ['Last date for a consumer complaint', 'two years, and which Commission', 'consumer-complaint-last-date', 'mint'],
+  ['Last date for a written statement', 'after a summons or notice', 'written-statement-last-date', 'lilac'],
+  ['Interest on money due', 'simple and compound', 'interest-on-money-due', 'peach'],
+];
+const webCalcs = () => `<section class="web-calcs"><div class="h2"><h2>More calculators on my website</h2></div><p class="hint" style="margin:4px 0 10px">These open saurabhmisra.in and need the internet.</p>
+      <div class="menu">${WEB_CALCS.map(([t, d, u, c]) => `<a class="mbtn m-${c}" href="https://saurabhmisra.in/legal-calculators/${u}/" target="_blank" rel="noopener"><span>${t}</span> <small>${d}</small></a>`).join('')}</div></section>`;
 VIEWS.limit = function () {
   const s = S.lim, res = limCalc(s), r = REMEDIES.find(x => x.k === s.rem);
   const open = live().filter(m => isOpen(m)).sort((a, b) => a.title.localeCompare(b.title));
@@ -480,6 +495,7 @@ VIEWS.limit = function () {
         <button class="save" data-act="limsave" ${s.mid ? '' : 'disabled'} style="margin-top:10px">Save deadline · ${dmy(res.last)}</button>`
       : '<p class="empty">Choose the remedy and enter the date to see the last date.</p>'}
     </section>
+    ${webCalcs()}
   </main>`;
 };
 
