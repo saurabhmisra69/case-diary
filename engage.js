@@ -755,9 +755,9 @@ function efFillOut(m, t) {
 }
 
 /* ---------- More › Fee plans: the take-home posters (A4, colour), English and Hindi ---------- */
-const FEE_PLAN_PDF = { en: ['posters/Litigation_Types_English_A4.pdf', 'Types of Litigation – Saurabh Misra & Associates (English).pdf'], hi: ['posters/Litigation_Types_Hindi_A4.pdf', 'Types of Litigation – Saurabh Misra & Associates (Hindi).pdf'],
+const FEE_PLAN_PDF = { en: ['posters/Litigation_Poster_English_Colour.pdf', 'Types of Litigation Colour – Saurabh Misra & Associates (English).pdf'], hi: ['posters/Litigation_Poster_Hindi_Colour.pdf', 'Types of Litigation Colour – Saurabh Misra & Associates (Hindi).pdf'],
   ben: ['posters/Bail_English_A4.pdf', 'Bail and Applications – Saurabh Misra & Associates (English).pdf'], bhi: ['posters/Bail_Hindi_A4.pdf', 'Bail and Applications – Saurabh Misra & Associates (Hindi).pdf'],
-  cen: ['posters/Consultation_English_A4.pdf', 'Consultation – Saurabh Misra & Associates (English).pdf'], chi: ['posters/Consultation_Hindi_A4.pdf', 'Consultation – Saurabh Misra & Associates (Hindi).pdf'] };
+  cen: ['posters/Consultation_Poster_English_Colour.pdf', 'Consultation Colour – Saurabh Misra & Associates (English).pdf'], chi: ['posters/Consultation_Poster_Hindi_Colour.pdf', 'Consultation Colour – Saurabh Misra & Associates (Hindi).pdf'] };
 /* the same three sheets as 7680 × 5431 pictures; fetched only when asked for, not kept for offline use */
 const P8 = l => ['1_Comparison', '2_Strategic', '3_Advanced_Strategic'].map(n => 'Poster_' + n + '_' + l + '_8K.png');
 const POSTER_8K = { en: P8('English'), hi: P8('Hindi'), ben: ['Poster_5_Bail_English_8K.png'], bhi: ['Poster_5_Bail_Hindi_8K.png'], cen: ['Poster_4_Consultation_English_8K.png'], chi: ['Poster_4_Consultation_Hindi_8K.png'] };
