@@ -10,9 +10,10 @@ const EF_PLANS = {
   '75K': { fee: 75000, date: 1500 },
 };   // names and amounts of the forms made before the three types of litigation below; kept so that they open and print as they were
 
-/* the three types of litigation (from 01.01.2027). The fee boxes always start blank: he types the fee, or leaves a line to fill by hand */
+/* the three types of litigation (from 01.01.2027). His usual fee fills the boxes when a type is chosen; it can be changed or cleared on every form */
 const EF_TYPES = ['STD', 'STR', 'ADV'];
 const efIsNew = p => !p || EF_TYPES.includes(p);
+const efUsual = p => ({ STD: { fee: 55000, date: 1000 }, STR: { fee: 75000, date: 1500 }, ADV: { fee: 100000, date: 1500 }, ...((S.data && S.data.meta && S.data.meta.efFees) || {}) })[p] || {};
 const efName = e => e.plan === 'OTHER' ? 'Other plan ' + rupees(e.fee) : EF_TYPES.includes(e.plan) ? EF_NEW.en.names[e.plan] + (num(e.fee) ? ' ' + rupees(e.fee) : '') : 'Plan ' + e.plan;
 const EF_NEW = {
   en: {
@@ -420,7 +421,7 @@ function sheetEngage(m, rec) {
 <p class="hint" style="margin:0">The form for this plan has no “Our commitments” clause and is signed by the client only.</p>` : ''}` : `<div class="efsec"><span class="lbl">1 · Type of litigation</span>
           <div class="eftypes">${EF_TYPES.map(k => `<button type="button" class="efplan ${st.plan === k ? 'on' : ''}" data-efp="${k}"><b>${EF_NEW[st.lang].names[k]}</b><em>${EF_NEW[st.lang].prep[k]}</em></button>`).join('')}</div>
           ${st.plan ? `<div class="two"><div class="field"><label for="ef_fee">FEE FOR THE CASE (₹)</label><input class="in" id="ef_fee" inputmode="numeric" placeholder="blank = fill by hand"></div><div class="field"><label for="ef_dfee">FEE FOR EACH DATE (₹)</label><input class="in" id="ef_dfee" inputmode="numeric" placeholder="blank = fill by hand"></div></div>
-            <p class="hint" style="margin:0">Type the fee agreed with this client, or leave it blank to fill by hand on the printed form.</p>` : ''}`}
+            <p class="hint" style="margin:0">Your usual fee is filled in. Change it for this client, or clear it to fill by hand on the printed form. <button type="button" class="linkbtn" data-efx="usual" style="margin:0">Save as my usual fee</button></p>` : ''}`}
           <div class="field"><label>LANGUAGE OF THE FORM</label><div class="seg efseg">${[['en', 'English'], ['hi', 'हिंदी']].map(([k, n]) => `<button type="button" class="${st.lang === k ? 'on' : ''}" data-efl="${k}">${n}</button>`).join('')}</div></div></div>
         <div class="efsec"><span class="lbl">2 · Terms and conditions</span>
           <p class="hint" style="margin:0">Tick each term you want in this form. A term left unticked is not printed, and the clauses are numbered again.${st.plan ? '' : ` <b style="color:var(--saffron-ink)">${old ? 'Choose the plan first.' : 'Choose the type of litigation first to see what it includes and the client’s declaration.'}</b>`}</p>
@@ -478,8 +479,9 @@ function sheetEngage(m, rec) {
     const v = keep();
     if (b.dataset.efx === 'made') return sheetEngagePick();
     if (b.dataset.efx === 'back') return m.free ? sheetEngagePick() : sheetFees(m);
+    if (b.dataset.efx === 'usual') { const k = st.plan, u = { fee: num(v.ef_fee) || '', date: num(v.ef_dfee) || '' }; change(d => { d.meta = d.meta || {}; d.meta.efFees = { ...(d.meta.efFees || {}), [k]: u }; }); return toast('Saved as your usual fee for ' + EF_NEW.en.names[k]); }
     // another plan: its work and declaration are ticked afresh
-    if (!old && b.dataset.efp && b.dataset.efp !== st.plan) { st.plan = b.dataset.efp; const seen = visible(); [...st.ticks].filter(k => !seen.includes(k)).forEach(k => st.ticks.delete(k)); }
+    if (!old && b.dataset.efp && b.dataset.efp !== st.plan) { st.plan = b.dataset.efp; const u = efUsual(st.plan), seen = visible(); st.fee = u.fee; st.dateFee = u.date; [...st.ticks].filter(k => !seen.includes(k)).forEach(k => st.ticks.delete(k)); }
     if (old && b.dataset.efp && b.dataset.efp !== st.plan) { st.plan = b.dataset.efp; [...st.ticks].filter(k => /^(std|strat|oth$|fw$|dec)/.test(k)).forEach(k => st.ticks.delete(k)); }
     if (b.dataset.efl) { const was = st.lang; st.lang = b.dataset.efl; if (was !== st.lang && v.ef_client === withDesc(m.clients, was === 'hi')) v.ef_client = withDesc(m.clients, st.lang === 'hi'); }
     const top = $('#sheet-root .sheet')?.scrollTop || 0;
