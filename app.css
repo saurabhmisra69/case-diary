@@ -664,3 +664,8 @@ html.welcoming,html.welcoming body{overflow:hidden}
 .menu .m-teal{background:linear-gradient(135deg,#0B7480,#07505A);border-color:#053F47}
 .menu .m-gold{background:linear-gradient(135deg,#F9E08A 0%,#E9B93A 38%,#FFE9A0 55%,#D99A1C 100%);color:#2A1B00;border-color:#B67A0A;box-shadow:0 3px 10px rgba(201,150,30,.45);font-size:18px}
 .menu .m-gold small{color:#3D2800;font-weight:700}
+/* the next three: lighter shades, dark letters */
+.menu .m-sky{background:linear-gradient(135deg,#BFE3FF,#8CC8F7);border-color:#4A9ADB;color:#0B2F55}
+.menu .m-mint{background:linear-gradient(135deg,#C9F2CF,#93DDA2);border-color:#4FAE66;color:#0A3D1C}
+.menu .m-rose{background:linear-gradient(135deg,#FFD3DC,#FAA5B8);border-color:#DB6A84;color:#5A0F24}
+.menu .m-sky small,.menu .m-mint small,.menu .m-rose small{color:inherit}

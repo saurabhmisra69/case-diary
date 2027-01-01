@@ -3,7 +3,7 @@
    Code only in this repository; all case data lives in the user's own OneDrive. */
 'use strict';
 
-const APP_VERSION = '1.133.2';   // fallback only: the version shown is read live from sw.js (see welcome.js)
+const APP_VERSION = '1.133.3';   // fallback only: the version shown is read live from sw.js (see welcome.js)
 const CLIENT_ID = 'df289e5d-2a3c-4280-b4be-b440bfe8ea8b';
 const SCOPES = ['User.Read', 'Files.ReadWrite', 'Calendars.ReadWrite'];
 const DIARY_DIR = 'Case Diary';
@@ -591,16 +591,16 @@ function viewMore() {
     <button class="mbtn m-orange" data-act="vakalat">Vakalatnama <small>your blank vakalatnama (Word) — open, print, share</small></button>
     <button class="mbtn m-purple" data-act="jtasks">Juniors &amp; tasks <small>open tasks, your juniors</small></button>
     <button class="mbtn m-teal" data-act="registers">Court registers <small>practice register by COP year, client files — Word or print</small></button>
+    <button class="mbtn m-sky" data-act="guides">Client guides <small>what Strategic, Advanced Strategic and a written opinion are, English and Hindi, PDF and Word</small></button>
+    <button class="mbtn m-mint" data-act="cldetails">Client details <small>add a new client, or change a client's details</small></button>
+    <button class="mbtn m-rose" data-act="codes">Client codes <small>client number + initials, e.g. C004-RDP</small></button>
     <button data-act="dashboard">Practice dashboard <small>matters, results, income</small></button>
     <button data-act="causelist" data-day="${S.day}">Cause list in Word <small>on your letterhead</small></button>
     <button data-act="lock">App lock <small>${typeof hasPin === 'function' && hasPin() ? 'PIN set · locks after 5 min' : 'set a PIN'}</small></button>
     <button data-act="offbackup">Download full backup <small>${typeof lastOffline === 'function' && lastOffline() ? 'last ' + dmy(lastOffline().slice(0, 10)) : 'Excel + data file, for a pen drive'}</small></button>
-    <button data-act="codes">Client codes <small>client number + initials, e.g. C004-RDP</small></button>
     <button data-act="acts">Bare Acts <small>official text, searchable, offline</small></button>
     <button data-act="library">Judgment library <small>your own judgments, searchable</small></button>
     <button data-act="templates">My templates <small>made from your past drafts</small></button>
-    <button data-act="cldetails">Client details <small>add a new client, or change a client's details</small></button>
-    <button data-act="guides">Client guides <small>what Strategic, Advanced Strategic and a written opinion are, English and Hindi, PDF and Word</small></button>
     <button data-act="conflict">Conflict check <small>before taking a new matter</small></button>
     <button data-act="paper">Paper size <small>A4 or Legal for each kind of document</small></button>
     <button data-act="tab" data-tab="limit">Limitation calculator <small>last date to file</small></button>
