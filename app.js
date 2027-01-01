@@ -3,7 +3,7 @@
    Code only in this repository; all case data lives in the user's own OneDrive. */
 'use strict';
 
-const APP_VERSION = '1.133.3';   // fallback only: the version shown is read live from sw.js (see welcome.js)
+const APP_VERSION = '1.133.4';   // fallback only: the version shown is read live from sw.js (see welcome.js)
 const CLIENT_ID = 'df289e5d-2a3c-4280-b4be-b440bfe8ea8b';
 const SCOPES = ['User.Read', 'Files.ReadWrite', 'Calendars.ReadWrite'];
 const DIARY_DIR = 'Case Diary';
@@ -594,23 +594,23 @@ function viewMore() {
     <button class="mbtn m-sky" data-act="guides">Client guides <small>what Strategic, Advanced Strategic and a written opinion are, English and Hindi, PDF and Word</small></button>
     <button class="mbtn m-mint" data-act="cldetails">Client details <small>add a new client, or change a client's details</small></button>
     <button class="mbtn m-rose" data-act="codes">Client codes <small>client number + initials, e.g. C004-RDP</small></button>
-    <button data-act="dashboard">Practice dashboard <small>matters, results, income</small></button>
-    <button data-act="causelist" data-day="${S.day}">Cause list in Word <small>on your letterhead</small></button>
-    <button data-act="lock">App lock <small>${typeof hasPin === 'function' && hasPin() ? 'PIN set · locks after 5 min' : 'set a PIN'}</small></button>
-    <button data-act="offbackup">Download full backup <small>${typeof lastOffline === 'function' && lastOffline() ? 'last ' + dmy(lastOffline().slice(0, 10)) : 'Excel + data file, for a pen drive'}</small></button>
-    <button data-act="acts">Bare Acts <small>official text, searchable, offline</small></button>
-    <button data-act="library">Judgment library <small>your own judgments, searchable</small></button>
-    <button data-act="templates">My templates <small>made from your past drafts</small></button>
-    <button data-act="conflict">Conflict check <small>before taking a new matter</small></button>
-    <button data-act="paper">Paper size <small>A4 or Legal for each kind of document</small></button>
-    <button data-act="tab" data-tab="limit">Limitation calculator <small>last date to file</small></button>
-    <label class="menu-file"><input type="file" accept=".json,application/json" data-act="updfile" hidden><b>Apply update from Claude</b><small>pick the update file you downloaded</small></label>
-    <button data-act="tab" data-tab="sort">Sort old folders <small>moves from the Folder Sorting Sheet</small></button>
-    <button data-act="sync">Sync now <small>${esc(syncLabel()[1])}</small></button>
-    <button data-act="openfolder">Open SM Chambers data in OneDrive <small>data file, Excel copy, backups</small></button>
-    <button data-act="openexcel">Open Excel copy <small>refreshed after every save</small></button>
-    <button data-act="install">Install on this device <small>home-screen app</small></button>
-    <button data-act="signout" style="color:var(--red)">Sign out</button>
+    <button class="mbtn m-silver" data-act="dashboard">Practice dashboard <small>matters, results, income</small></button>
+    <button class="mbtn m-silver" data-act="causelist" data-day="${S.day}">Cause list in Word <small>on your letterhead</small></button>
+    <button class="mbtn m-lilac" data-act="tab" data-tab="limit">Limitation calculator <small>last date to file</small></button>
+    <button class="mbtn m-peach" data-act="paper">Paper size <small>A4 or Legal for each kind of document</small></button>
+    <button class="mbtn m-silver" data-act="lock">App lock <small>${typeof hasPin === 'function' && hasPin() ? 'PIN set · locks after 5 min' : 'set a PIN'}</small></button>
+    <button class="mbtn m-silver" data-act="offbackup">Download full backup <small>${typeof lastOffline === 'function' && lastOffline() ? 'last ' + dmy(lastOffline().slice(0, 10)) : 'Excel + data file, for a pen drive'}</small></button>
+    <button class="mbtn m-silver" data-act="acts">Bare Acts <small>official text, searchable, offline</small></button>
+    <button class="mbtn m-silver" data-act="library">Judgment library <small>your own judgments, searchable</small></button>
+    <button class="mbtn m-silver" data-act="templates">My templates <small>made from your past drafts</small></button>
+    <button class="mbtn m-silver" data-act="conflict">Conflict check <small>before taking a new matter</small></button>
+    <label class="menu-file m-silver"><input type="file" accept=".json,application/json" data-act="updfile" hidden><b>Apply update from Claude</b><small>pick the update file you downloaded</small></label>
+    <button class="mbtn m-silver" data-act="tab" data-tab="sort">Sort old folders <small>moves from the Folder Sorting Sheet</small></button>
+    <button class="mbtn m-silver" data-act="sync">Sync now <small>${esc(syncLabel()[1])}</small></button>
+    <button class="mbtn m-silver" data-act="openfolder">Open SM Chambers data in OneDrive <small>data file, Excel copy, backups</small></button>
+    <button class="mbtn m-silver" data-act="openexcel">Open Excel copy <small>refreshed after every save</small></button>
+    <button class="mbtn m-silver" data-act="install">Install on this device <small>home-screen app</small></button>
+    <button class="mbtn m-silver" data-act="signout" style="color:var(--red)">Sign out</button>
   </div></main>`;
 }
 

@@ -669,3 +669,12 @@ html.welcoming,html.welcoming body{overflow:hidden}
 .menu .m-mint{background:linear-gradient(135deg,#C9F2CF,#93DDA2);border-color:#4FAE66;color:#0A3D1C}
 .menu .m-rose{background:linear-gradient(135deg,#FFD3DC,#FAA5B8);border-color:#DB6A84;color:#5A0F24}
 .menu .m-sky small,.menu .m-mint small,.menu .m-rose small{color:inherit}
+/* mild colours for two, silver for the rest */
+.menu .m-lilac{background:linear-gradient(135deg,#E8DEFB,#CDBBF2);border-color:#9C83D2;color:#2F1A63}
+.menu .m-peach{background:linear-gradient(135deg,#FFE6CC,#FBCB9C);border-color:#D9954F;color:#5A2C05}
+.menu .m-silver{background:linear-gradient(135deg,#F4F6F8 0%,#D3D8DE 40%,#F0F2F5 58%,#BFC6CE 100%);border:2px solid #9BA4AE;color:#1C2530}
+.menu .m-lilac small,.menu .m-peach small{color:inherit}
+.menu .m-silver small{color:#39434E}
+.menu .menu-file.m-silver{border-radius:8px;min-height:66px;justify-content:center}
+.menu .menu-file.m-silver b{font-size:16.5px;font-weight:800}
+.menu .menu-file.m-silver small{font-weight:600}
