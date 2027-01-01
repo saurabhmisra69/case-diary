@@ -219,28 +219,7 @@ function sheetClientEdit(k) {
 document.addEventListener('click', e => { const b = e.target.closest('[data-act="ciedit"]'); if (b) sheetClientEdit(b.dataset.k); });
 
 /* ================= Fees ================= */
-VIEWS.fees = function () {
-  const ms = live().filter(m => num(m.feeAgreed) || num(m.feeReceived));
-  const agreed = ms.reduce((s, m) => s + num(m.feeAgreed), 0), recd = ms.reduce((s, m) => s + num(m.feeReceived), 0), due = ms.reduce((s, m) => s + feeDue(m), 0);
-  const pays = [];
-  for (const m of live()) for (const p of (m.payments || [])) pays.push({ m, p });
-  pays.sort((a, b) => (b.p.date || '').localeCompare(a.p.date || ''));
-  const t = todayIso(), month = t.slice(0, 7);
-  const thisMonth = pays.filter(x => (x.p.date || '').startsWith(month)).reduce((s, x) => s + gross(x.p), 0);
-  const sorted = [...ms].sort((a, b) => feeDue(b) - feeDue(a));
-  return pageHead('Fees') + `<main>
-    <section class="tiles">
-      <div class="tile" style="background:var(--saffron-soft)"><span style="color:var(--saffron-ink)">Pending</span><b style="color:var(--saffron-ink)">${rupees(due)}</b><span>${(n => n + ' matter' + (n === 1 ? '' : 's'))(sorted.filter(m => feeDue(m)).length)}</span></div>
-      <div class="tile" style="background:var(--dc-soft)"><span style="color:var(--dc-ink)">Received this month</span><b style="color:var(--dc-ink)">${rupees(thisMonth)}</b><span>${MONL[new Date().getMonth()]}</span></div>
-      <div class="tile wide" style="background:var(--hc-soft)"><span style="color:var(--hc)">All matters with fees</span><b style="color:var(--hc);font-size:20px">${rupees(recd)} of ${rupees(agreed)} received</b><span>${ms.length} matter${ms.length === 1 ? '' : 's'}</span></div>
-    </section>
-    <section class="acts" style="grid-template-columns:1fr 1fr 1fr;margin:0 0 4px"><button class="act blue" data-act="dues">Dues by age</button><button class="act blue" data-act="careg">CA register</button><button class="act blue" data-act="juniors">Juniors</button></section>
-    <section class="list"><div class="h2"><h2>By matter</h2></div>
-      ${sorted.length ? sorted.map(m => `<div class="card feerow"><button class="m-col" data-act="open" data-id="${m.id}" style="border:0;background:none;text-align:left;padding:0"><span class="m-title">${esc(m.title)}</span><span class="m-meta">${esc(mref(m))} · ${rupees(m.feeReceived)} of ${rupees(m.feeAgreed)}</span></button><span class="feedue ${feeDue(m) ? '' : 'paid'}">${feeDue(m) ? rupees(feeDue(m)) : 'Paid'}</span><button class="act primary" data-act="pay" data-id="${m.id}" style="min-height:40px">+ Payment</button></div>`).join('') : '<div class="card empty">No fees entered yet. Add the agreed fee in a matter (Edit), then record payments here.</div>'}
-    </section>
-    ${pays.length ? `<section class="card"><div class="h2"><h2>Recent payments</h2></div><div class="hist" style="margin-top:8px">${pays.slice(0, 25).map(({ m, p }) => `<div><b>${dmy(p.date)}</b><span><b style="font-family:inherit">${rupees(gross(p))}</b>${num(p.tds) ? ' <small>(incl. TDS ' + rupees(p.tds) + ')</small>' : ''} · ${esc(p.mode || '')} · ${esc(m.title)}${p.note ? '<br><span style="color:var(--muted)">' + esc(p.note) + '</span>' : ''}</span></div>`).join('')}</div></section>` : ''}
-  </main>`;
-};
+/* the Fees page itself is in feesdesk.js */
 function sheetPay(m) { sheetFees(m, 'pay'); }
 
 /* ---------- fees on a matter: agreed in parts, received in parts; every entry can be edited or removed ---------- */
@@ -259,9 +238,10 @@ function feesTotal(m) {
   m.feeAgreed = String((m.agreedParts || []).reduce((s, p) => s + num(p.amount), 0));
   m.feeReceived = String((m.payments || []).reduce((s, p) => s + gross(p), 0));
 }
-function sheetFees(m, focus) {
+function sheetFees(m, focus, editId) {
   if (!m.agreedParts || num(m.feeReceived) !== (m.payments || []).reduce((s, p) => s + gross(p), 0)) change(() => { feesTidy(m); feesTotal(m); touch(m); });
   const st = { edit: null, kind: focus === 'agreed' ? 'agreed' : 'pay', mode: 'UPI' };
+  if (editId) { st.edit = (st.kind === 'agreed' ? m.agreedParts : m.payments || []).find(p => p.id === editId) || null; if (st.edit && st.kind === 'pay') st.mode = st.edit.mode || 'UPI'; }
   const draw = () => {
     const due = feeDue(m), ed = st.edit;
     const ag = m.agreedParts || [], pays = (m.payments || []).slice().sort((x, y) => (y.date || '').localeCompare(x.date || ''));
@@ -270,6 +250,7 @@ function sheetFees(m, focus) {
       <div class="kv"><span>${typeof dateFeeRate === 'function' && dateFeeRate(m) ? 'Professional fees' : 'Agreed'}</span><b>${rupees(m.feeAgreed)}</b>${typeof dateFeeRate === 'function' && dateFeeRate(m) ? `<span>Date fees</span><b>${rupees(dateFeeTotal(m))} <small>(${dateFeeDates(m).length} × ${rupees(dateFeeRate(m))})</small></b>` : ''}<span>Received</span><b>${rupees(m.feeReceived)}</b><span>Balance</span><b style="color:${due ? 'var(--red)' : 'var(--dc-ink)'}">${rupees(due)}</b></div>
       <div class="three" style="margin-top:12px"><button type="button" class="act blue" data-act="mkbill" data-id="${m.id}">Generate bill</button><button type="button" class="act blue" data-act="mkrcpt" data-id="${m.id}">Generate receipt</button><button type="button" class="act blue" data-act="engage" data-id="${m.id}">Engagement form</button></div>
       <p class="hint" style="margin:8px 0 0">Matter ref. <b style="font-family:var(--mono)">${esc(matterRef(m))}</b>${m.clientCode ? '' : ` · <button class="linkbtn" data-act="setcode" data-id="${m.id}">Set client code</button>`}</p>
+      ${due || expToRecover(m) ? `<button type="button" class="act blue" data-act="askbal" data-id="${m.id}" style="width:100%;margin-top:8px">Request balance by letter</button>` : ''}
       ${typeof engageSection === 'function' ? engageSection(m) : ''}
       ${(m.bills || []).length ? `<div class="grp" style="margin-top:10px"><span class="lbl">Bills</span><div class="hist">${m.bills.slice().sort((x, y) => (y.date || '').localeCompare(x.date || '')).map(b => { const pd = billPaid(m, b), cx = b.state === 'Cancelled'; return `<div><b>${dmy(b.date)}</b><span${cx ? ' class="voided"' : ''}><b style="font-family:inherit">${esc(b.no)}</b> · ${rupees(b.total)} · ${cx ? `<b class="voidtag">CANCELLED</b> ${dmy(b.stateOn)}${b.reason ? ' · ' + esc(b.reason) : ''}${b.by ? ' · replaced by ' + esc(b.by) : ''}` : `<span style="color:${pd >= num(b.total) ? 'var(--dc-ink)' : 'var(--red)'}">${pd >= num(b.total) ? 'paid' : pd ? 'part-paid ' + rupees(pd) : 'unpaid'}</span>${b.replaces ? ' · in place of ' + esc(b.replaces) : ''} <button class="linkbtn" data-act="openbill" data-id="${m.id}" data-b="${b.id}">Open / edit</button> <button class="linkbtn" data-act="voidbill" data-id="${m.id}" data-v="${b.id}" style="color:var(--red)">Cancel</button>`}</span></div>`; }).join('')}</div></div>` : ''}
       ${(m.receipts || []).length ? `<div class="grp" style="margin-top:10px"><span class="lbl">Receipts</span><div class="hist">${m.receipts.slice().sort((x, y) => (y.date || '').localeCompare(x.date || '')).map(r => { const cx = r.state === 'Cancelled', p = (m.payments || []).find(q => q.id === r.payId), bl = (m.bills || []).find(q => q.id === r.billId); return `<div><b>${dmy(r.date)}</b><span${cx ? ' class="voided"' : ''}><b style="font-family:inherit">${esc(r.no)}</b> · ${rupees(r.amount || (p && p.amount) || 0)}${bl ? ' · bill ' + esc(bl.no) : ''}${r.replaces ? ' · in place of ' + esc(r.replaces) : ''} ${cx ? `<b class="voidtag">CANCELLED</b> ${dmy(r.stateOn)}${r.reason ? ' · ' + esc(r.reason) : ''}${r.by ? ' · replaced by ' + esc(r.by) : ''}` : `<button class="linkbtn" data-act="voidrcpt" data-id="${m.id}" data-v="${r.id}" style="color:var(--red)">Cancel</button>`}</span></div>`; }).join('')}</div></div>` : ''}
@@ -544,20 +525,23 @@ function expensesBlock(m) {
     <div class="kv" style="margin:0 0 6px"><span>Expenses from my fee</span><b>${rupees(fromFee)}</b><span>Net kept so far</span><b>${rupees(kept)}</b>${rec ? `<span>To recover from client</span><b style="color:var(--red)">${rupees(rec)}</b>` : ''}</div>
     <details><summary style="font-weight:700;cursor:pointer">${xs.length} expense${xs.length > 1 ? 's' : ''}</summary>
     <div class="hist" style="margin-top:8px">${xs.slice().sort((a, b) => (b.date || '').localeCompare(a.date || '')).map(x => `<div><b>${dmy(x.date)}</b><span><b style="font-family:inherit">${rupees(x.amount)}</b> · ${esc(x.type)}${x.to ? ' · ' + esc(x.to) : ''}${x.note ? '<br><span style="color:var(--muted)">' + esc(x.note) + '</span>' : ''}<br><small>${x.bearer === 'client' ? (x.recovered ? 'recovered from client' : 'to recover from client') : 'from my fee'}</small>
-      ${x.bearer === 'client' && !x.recovered ? ` <button class="linkbtn" data-act="exprec" data-id="${m.id}" data-x="${x.id}">Mark recovered</button>` : ''} <button class="linkbtn" data-act="expdel" data-id="${m.id}" data-x="${x.id}" style="color:var(--red)">Remove</button></span></div>`).join('')}</div></details></div>`;
+       <button class="linkbtn" data-fd="edit" data-k="exp" data-id="${m.id}" data-x="${x.id}">Edit</button>${x.bearer === 'client' && !x.recovered ? ` <button class="linkbtn" data-act="exprec" data-id="${m.id}" data-x="${x.id}">Mark recovered</button>` : ''} <button class="linkbtn" data-act="expdel" data-id="${m.id}" data-x="${x.id}" style="color:var(--red)">Remove</button></span></div>`).join('')}</div></details></div>`;
 }
-function sheetExpense(m) {
-  const juniors = [...new Set(live().flatMap(x => expList(x).map(e => e.to)).filter(Boolean))].sort();
-  const st = { type: EXP_TYPES[0], bearer: '', parts: ['Filing', 'Photocopy', 'Affidavit', 'Stamp', 'Junior fee'] };
-  const draw = () => openSheet(`<div class="s-head"><div><small style="color:var(--saffron-ink)">${esc(mref(m))} · add expense</small><h1>${esc(m.title || m.clients)}</h1></div><button class="x" data-act="close" aria-label="Close">${I.x}</button></div>
+function sheetExpense(m, opt = {}) {   // opt: { edit: expense id, type, bearer }
+  const names = [...new Set(live().flatMap(x => expList(x).map(e => e.to)).concat((S.data?.meta?.juniors || []).filter(j => !j.deleted).map(j => j.name)).filter(Boolean))].sort();
+  const ed = opt.edit ? expList(m).find(x => x.id === opt.edit) : null, lump = ed && /^Lump sum/.test(ed.type || '');
+  const st = ed ? { type: lump ? 'Lump sum' : ed.type, bearer: ed.bearer === 'client' ? 'client' : 'fee', parts: lump ? ((ed.type.match(/\((.*)\)/) || [])[1] || '').split(', ').filter(Boolean) : [] }
+    : { type: opt.type || EXP_TYPES[0], bearer: opt.bearer || '', parts: ['Filing', 'Photocopy', 'Affidavit', 'Stamp', 'Junior fee'] };
+  const v0 = ed || {};
+  const draw = () => openSheet(`<div class="s-head"><div><small style="color:var(--saffron-ink)">${esc(mref(m))} · ${ed ? 'edit' : 'add'} expense</small><h1>${esc(m.title || m.clients)}</h1></div><button class="x" data-act="close" aria-label="Close">${I.x}</button></div>
     <form id="expform" class="grp" style="gap:14px">
       <div class="field"><label>TYPE</label><div class="chips">${EXP_TYPES.map(t => `<button type="button" class="chip ${st.type === t ? 'on' : ''}" data-ex="type" data-v="${t}">${t}</button>`).join('')}</div></div>
-      <div class="two"><div class="field"><label for="e_amt">AMOUNT (₹)</label><input class="in" id="e_amt" name="amount" inputmode="numeric" required></div><div class="field"><label for="e_date">DATE</label><input class="in" id="e_date" name="date" type="date" value="${todayIso()}"></div></div>
+      <div class="two"><div class="field"><label for="e_amt">AMOUNT (₹)</label><input class="in" id="e_amt" name="amount" inputmode="numeric" required value="${esc(v0.amount ?? '')}"></div><div class="field"><label for="e_date">DATE</label><input class="in" id="e_date" name="date" type="date" value="${esc(v0.date || todayIso())}"></div></div>
       ${st.type === 'Lump sum' ? `<div class="field"><label>COVERS</label><div class="chips">${LUMP_PARTS.map(p => `<button type="button" class="chip ${st.parts.includes(p) ? 'on' : ''}" data-ex="part" data-v="${p}">${p}</button>`).join('')}</div></div>` : ''}
-      ${st.type === 'Paid to junior' || (st.type === 'Lump sum' && st.parts.includes('Junior fee')) ? `<div class="field"><label for="e_to">JUNIOR${st.type === 'Lump sum' ? ' (optional)' : ''}</label><input class="in" id="e_to" name="to" list="e_juniors" placeholder="name"><datalist id="e_juniors">${juniors.map(j => `<option>${esc(j)}</option>`).join('')}</datalist></div>` : ''}
-      <div class="field"><label for="e_note">NOTE</label><input class="in" id="e_note" name="note" placeholder="${st.type === 'Lump sum' ? 'e.g. filing of revision on 22.10' : st.type === 'Paid to junior' ? 'e.g. appearance on 22.10' : st.type.startsWith('Filing') ? 'e.g. court fee, affidavit, notary' : 'e.g. certified copy'}"></div>
+      ${st.type === 'Paid to junior' || (st.type === 'Lump sum' && st.parts.includes('Junior fee')) ? `<div class="field"><label for="e_to">JUNIOR${st.type === 'Lump sum' ? ' (optional)' : ''}</label><input class="in" id="e_to" name="to" list="e_juniors" placeholder="name" value="${esc(v0.to || '')}"><datalist id="e_juniors">${names.map(j => `<option>${esc(j)}</option>`).join('')}</datalist></div>` : ''}
+      <div class="field"><label for="e_note">NOTE</label><input class="in" id="e_note" name="note" value="${esc(v0.note || '')}" placeholder="${st.type === 'Lump sum' ? 'e.g. filing of revision on 22.10' : st.type === 'Paid to junior' ? 'e.g. appearance on 22.10' : st.type.startsWith('Filing') ? 'e.g. court fee, affidavit, notary' : 'e.g. certified copy'}"></div>
       <div class="field"><label>WHO BEARS IT</label><div class="chips"><button type="button" class="chip ${st.bearer === 'fee' ? 'on' : ''}" data-ex="bearer" data-v="fee">From my fee</button><button type="button" class="chip ${st.bearer === 'client' ? 'on' : ''}" data-ex="bearer" data-v="client">Recover from client</button></div></div>
-      <button class="save" type="submit">Save expense</button>
+      <button class="save" type="submit">${ed ? 'Save changes' : 'Save expense'}</button>
     </form>`);
   draw();
   const keep = () => { const v = {}; ['e_amt', 'e_date', 'e_to', 'e_note'].forEach(id => { const el = $('#' + id); if (el) v[id] = el.value; }); return v; };
@@ -568,7 +552,13 @@ function sheetExpense(m) {
     const fd = Object.fromEntries(new FormData(e.target).entries()), amt = num(fd.amount);
     if (!amt) return toast('Enter the amount');
     if (!st.bearer) return toast('Choose: from my fee, or recover from client');
-    change(() => { m.expenses = m.expenses || []; m.expenses.push({ id: uid(), date: fd.date || todayIso(), type: st.type === 'Lump sum' ? 'Lump sum' + (st.parts.length ? ' (' + st.parts.join(', ') + ')' : '') : st.type, amount: amt, to: (fd.to || '').trim(), note: (fd.note || '').trim(), bearer: st.bearer }); touch(m); });
+    if (st.type === 'Paid to junior' && !(fd.to || '').trim()) return toast("Write the junior's name");
+    const v = { date: fd.date || todayIso(), type: st.type === 'Lump sum' ? 'Lump sum' + (st.parts.length ? ' (' + st.parts.join(', ') + ')' : '') : st.type, amount: amt, to: (fd.to || '').trim(), note: (fd.note || '').trim(), bearer: st.bearer };
+    change(() => {
+      m.expenses = m.expenses || [];
+      if (ed) { logChange(m, 'Expense edited: ' + rupees(ed.amount) + ' → ' + rupees(amt)); Object.assign(ed, v); if (v.bearer !== 'client') delete ed.recovered; }
+      else m.expenses.push({ id: uid(), ...v });
+      touch(m); });
     $('#sheet-root').onclick = null; closeSheet(); toast('Expense of ' + rupees(amt) + ' saved');
   }; };
   bind();

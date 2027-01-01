@@ -33,8 +33,8 @@ function channelUrl(ch, to, subject, text) {
 }
 
 /* the sheet: what → to whom → how */
-async function sheetShare(m, what) {
-  const gr = groupOf(m), st = { what: what || 'update', mid: m.id, doc: null, docs: null, to: 'client', other: { wa: '', email: '' }, ch: (() => { try { return JSON.parse(localStorage.getItem('cd.sharech') || '["wa"]'); } catch (e) { return ['wa']; } })() };
+async function sheetShare(m, what, doc) {   // doc: a document already chosen (with its own message)
+  const gr = groupOf(m), st = { what: what || 'update', mid: m.id, doc: doc || null, docs: null, to: 'client', other: { wa: '', email: '' }, ch: (() => { try { return JSON.parse(localStorage.getItem('cd.sharech') || '["wa"]'); } catch (e) { return ['wa']; } })() };
   const cur = () => find(st.mid) || m;
   const draw = () => {
     const mm = cur(), due = feeDue(mm), J = typeof juniors === 'function' ? juniors() : [];
@@ -62,7 +62,7 @@ async function sheetShare(m, what) {
     else if (st.what === 'doc') {
       if (!st.doc) st.text = 'Pick the document above.';
       else { if (!st.doc.link) { st.text = 'Making a link…'; draw(); try { st.doc.link = await viewLink(st.doc.id); } catch (e) { st.doc.link = ''; toast('Could not make a link: ' + e.message); } }
-        st.text = `Namaste.\nPlease find the ${st.doc.label || st.doc.name} in your matter: ${mm.title}${mm.caseNo ? ' (' + mm.caseNo + ')' : ''}.\n${st.doc.link || '(link could not be made — use "Send the file itself")'}` + SIGN; }
+        st.text = st.doc.msg ? st.doc.msg(st.doc.link || '(link could not be made — use "Send the file itself")') : `Namaste.\nPlease find the ${st.doc.label || st.doc.name} in your matter: ${mm.title}${mm.caseNo ? ' (' + mm.caseNo + ')' : ''}.\n${st.doc.link || '(link could not be made — use "Send the file itself")'}` + SIGN; }
     }
     st.subject = (st.what === 'fee' ? 'Fee reminder — ' : st.what === 'doc' ? (st.doc ? st.doc.label || st.doc.name : 'Document') + ' — ' : st.what === 'card' ? 'Client details — ' : 'Matter update — ') + (st.what === 'card' ? gr.name : mm.title);
     draw();
@@ -72,9 +72,10 @@ async function sheetShare(m, what) {
     (mm.bills || []).filter(b => b.fileId).forEach(b => list.push({ id: b.fileId, name: 'Bill ' + b.no, label: 'Bill No. ' + b.no + (b.state ? ' (CANCELLED)' : '') }));
     (mm.letters || []).filter(l => l.fileId).forEach(l => list.push({ id: l.fileId, name: (l.kind || 'Letter') + ' ' + l.no, label: (l.kind || 'Letter') + ' Ref. ' + l.no }));
     if (mm.folderId) { try { const kids = await listChildren(mm.folderId); for (const k of kids) { if (k.file) list.push({ id: k.id, name: k.name }); else if (k.folder && /^[1-5]\s/.test(k.name)) { (await listChildren(k.id)).filter(x => x.file).forEach(x => list.push({ id: x.id, name: k.name + ' › ' + x.name, label: x.name.replace(/\.[^.]+$/, '') })); } } } catch (e) {} }
+    if (doc && !list.some(d => d.id === doc.id)) list.unshift(doc);
     st.docs = list; draw();
   };
-  const docPicker = mm => !mm.folderId && !(mm.bills || []).length ? '<p class="hint" style="color:var(--red)">This matter has no folder linked, so there is no document to send.</p>'
+  const docPicker = mm => !mm.folderId && !(mm.bills || []).length && !st.doc ? '<p class="hint" style="color:var(--red)">This matter has no folder linked, so there is no document to send.</p>'
     : st.docs === null ? '<p class="hint">Reading the matter folder…</p>' : `<div class="field" style="margin-top:10px"><label for="sc_doc">DOCUMENT</label><select class="in" id="sc_doc"><option value="">Choose…</option>${st.docs.map(d => `<option value="${d.id}" ${st.doc && st.doc.id === d.id ? 'selected' : ''}>${esc(d.name)}</option>`).join('')}</select></div>`;
   const root = $('#sheet-root');
   root.onchange = async e => {
@@ -89,13 +90,13 @@ async function sheetShare(m, what) {
     if (a === 'to') { st.to = b.dataset.v; if (st.what === 'card' && st.to === 'client') toast('A contact card is usually sent to a junior'); return draw(); }
     if (a === 'ch') { const i = st.ch.indexOf(b.dataset.v); if (i < 0) st.ch.push(b.dataset.v); else if (st.ch.length > 1) st.ch.splice(i, 1); st.ch.sort((x, y) => 'wa sms email'.indexOf(x) - 'wa sms email'.indexOf(y)); return draw(); }
     if (a === 'all') { st.ch = ['wa', 'sms', 'email']; return draw(); }
-    if (a === 'file') { const r = await g('/me/drive/items/' + st.doc.id + '/content'); const f = new File([await r.blob()], st.doc.name.split(' › ').pop()); try { await navigator.share({ files: [f], text: st.text }); } catch (er) {} return; }
+    if (a === 'file') { const r = await g('/me/drive/items/' + st.doc.id + '/content'); const bl = await r.blob(), f = new File([bl], st.doc.name.split(' › ').pop(), { type: bl.type }); try { await navigator.share({ files: [f], text: st.text }); } catch (er) {} return; }
     if (a === 'send') {
       st.text = $('#sc_txt').value; const to = st.toNow, miss = st.ch.filter(c => (c === 'email' ? !to.email : !to.wa));
       if (miss.length === st.ch.length) return toast('No ' + (miss.includes('email') ? 'email / ' : '') + 'mobile number for this person');
       try { localStorage.setItem('cd.sharech', JSON.stringify(st.ch)); } catch (er) {}
       const chans = st.ch.filter(c => !miss.includes(c)), mm = cur();
-      change(() => { logChange(mm, 'Shared ' + ({ update: 'matter update', doc: 'document', fee: 'fee reminder', card: 'contact card' })[st.what] + (st.doc ? ' (' + st.doc.name + ')' : '') + ' by ' + chans.map(c => CH[c]).join(', ')); if (st.what === 'fee') mm.lastReminder = todayIso(); touch(mm); });
+      change(() => { logChange(mm, 'Shared ' + ({ update: 'matter update', doc: 'document', fee: 'fee reminder', card: 'contact card' })[st.what] + (st.doc ? ' (' + st.doc.name + ')' : '') + ' by ' + chans.map(c => CH[c]).join(', ')); if (st.what === 'fee' || (st.what === 'doc' && st.doc && st.doc.ask)) mm.lastReminder = todayIso(); touch(mm); });
       if (chans.length === 1) { window.open(channelUrl(chans[0], to, st.subject, st.text), '_blank'); return; }
       // several channels: browsers allow one app per tap, so each gets its own button
       openSheet(`<div class="s-head"><div><small>${esc(gr.name)}</small><h1>Send ${chans.length} ways</h1></div><button class="x" data-act="close" aria-label="Close">${I.x}</button></div>

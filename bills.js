@@ -196,7 +196,8 @@ async function makeReceiptDoc(m, rc, p, b, withSig) {
 /* ---------- after a document is made: open / PDF / share / download ---------- */
 function docReady(m, r, title, back, backLabel) {
   openSheet(`<div class="s-head"><div><small>${esc(mref(m))}</small><h1>${esc(title)}</h1></div><button class="x" data-act="close" aria-label="Close">${I.x}</button></div>
-    <p class="hint">${esc(r.name)}${r.itemId ? (m.free ? ' · saved in OneDrive › SM Chambers data › ' : ' · saved in the case folder › ') + (r.where || FEE_DIR_NAME[m.id] || '5 Fees') : ''}</p>
+    <p class="hint">${esc(r.name)}${r.place ? ' · ' + r.place : r.itemId ? (m.free ? ' · saved in OneDrive › SM Chambers data › ' : ' · saved in the case folder › ') + (r.where || FEE_DIR_NAME[m.id] || '5 Fees') : ''}</p>
+    ${r.send ? '<button class="save" data-dk="send">Send to client — WhatsApp · Email · SMS</button>' : ''}
     <div class="three"><button class="act primary" data-dk="open">Open in Word</button><button class="act blue" data-dk="pdf">PDF</button><button class="act blue" data-dk="share">Share</button></div>
     <button class="ghost" data-dk="dl" style="width:100%;margin-top:8px">Download</button>
     <button class="linkbtn" data-dk="back" style="margin-top:10px">‹ ${back ? (backLabel || 'Back to Letters &amp; notices') : 'Back to Fees &amp; payments'}</button>`);
@@ -205,6 +206,7 @@ function docReady(m, r, title, back, backLabel) {
     const b = e.target.closest('[data-dk]'); if (!b) return;
     const a = b.dataset.dk;
     if (a === 'back') return back ? back() : sheetFees(m);
+    if (a === 'send') return r.send();
     if (a === 'open') { if (r.itemId) { try { openNative(await getItem(r.itemId)); } catch (er) { dl(r.blob, r.name); } } else dl(r.blob, r.name); }
     else if (a === 'dl') { dl(r.blob, r.name); toast('Saved to Downloads'); }
     else if (a === 'pdf') {

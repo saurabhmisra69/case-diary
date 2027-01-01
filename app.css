@@ -642,3 +642,13 @@ html.welcoming,html.welcoming body{overflow:hidden}
 .eftypes .efplan{min-height:0;padding:12px 14px;gap:3px}
 .eftypes .efplan b{font-size:16px}
 .eftypes .efplan em{font-size:13px}
+/* Fees desk (More › Fees) */
+.fd-btns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.fd-btns .act{flex-direction:column;gap:3px;min-height:68px;padding:8px;font-size:15px;line-height:1.2;text-align:center}
+.fd-btns .act small{font-size:11.5px;font-weight:500;opacity:.85}
+.feerow .fd-ask{min-height:42px}
+.fd-mini{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.feerow .fd-mini .act{grid-column:auto;min-height:42px}
+.fd-row{display:flex;flex-direction:column;gap:3px;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);background:none;padding:12px 2px;font:inherit;color:inherit;cursor:pointer}
+.fd-row small{color:var(--muted);font-size:12.5px}
+.df-who{min-height:36px;border:1px solid var(--line);border-radius:6px;background:#fff;font:inherit;font-size:13px;padding:4px 8px;max-width:100%}

@@ -109,6 +109,7 @@ async function letterFolder(m) {
   return kids.find(k => k.folder && /letter|corres|notice|opinion/i.test(k.name)) || { id: m.folderId, name: m.folderName || 'case folder' };
 }
 async function makeLetterDoc(m, l, withSig, voided) {
+  if (l.ask) return makeAskDoc(m, l, withSig, voided);
   const D = window.docx; if (!D) throw new Error('Word library still loading, try again');
   const kids = [...letterhead(D),
     new D.Paragraph({ tabStops: [{ type: D.TabStopType.RIGHT, position: 9360 }], spacing: { after: 240 }, children: [new D.TextRun({ text: 'Ref.: ' + l.no, bold: true, size: 22, font: 'Times New Roman' }), new D.TextRun({ text: '\tDate: ' + dmy(l.date), bold: true, size: 22, font: 'Times New Roman' })] }),

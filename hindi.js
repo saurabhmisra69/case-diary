@@ -52,6 +52,10 @@ const HI = {
   'data file, Excel copy, backups': 'डेटा फ़ाइल, Excel प्रति, बैकअप', 'Open Excel copy': 'Excel प्रति खोलें', 'refreshed after every save': 'हर बार सहेजने पर ताज़ा', 'Install on this device': 'इस डिवाइस पर इंस्टॉल करें',
   'home-screen app': 'होम-स्क्रीन ऐप', 'Sign out': 'साइन आउट', 'Language': 'भाषा',
   // fees tab
+  'enter every fee and expense here': 'हर फीस और खर्च यहीं दर्ज करें', 'New entry': 'नई प्रविष्टि', 'Fee agreed': 'तय फीस', 'professional fee settled with the client': 'मुवक्किल से तय पेशेवर फीस',
+  'Payment received': 'प्राप्त भुगतान', 'with TDS and receipt': 'TDS और रसीद सहित', 'Date fee': 'तारीख फीस', 'rate per date, waive, kept by a junior': 'प्रति तारीख दर, छूट, जूनियर ने रखी',
+  'Expense': 'खर्च', 'filing, stamps, clerk, typing': 'दाखिला, स्टाम्प, मुंशी, टाइपिंग', 'Paid to junior': 'जूनियर को भुगतान', 'Request balance': 'शेष राशि हेतु पत्र', 'letter to the client for the balance': 'मुवक्किल को शेष फीस का पत्र', 'Request balance by letter': 'शेष राशि हेतु पत्र भेजें', "a junior's share or fee": 'जूनियर का हिस्सा या फीस',
+  'Expenses this month': 'इस माह खर्च', 'Recent entries': 'हाल की प्रविष्टियाँ', 'Payments': 'भुगतान', 'Expenses': 'खर्च', '+ Expense': '+ खर्च', 'All fees': 'पूरी फीस', 'Show more': 'और दिखाएँ', 'Nothing entered yet.': 'अभी कुछ दर्ज नहीं।',
   'Received this month': 'इस माह प्राप्त', 'All matters with fees': 'फीस वाले सभी मुकदमे', 'By matter': 'मुकदमेवार', 'Recent payments': 'हाल के भुगतान', '+ Payment': '+ भुगतान',
   'Dues by age': 'बकाया अवधिवार', 'CA register': 'CA रजिस्टर', 'Juniors': 'जूनियर', 'Paid': 'चुकता',
   // sync and lock
