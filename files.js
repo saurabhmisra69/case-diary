@@ -700,6 +700,13 @@ function runOneTimeFixes() {
       d.fixes = [...(d.fixes || []), '2026-12-22-john-billed'];
     });
   }
+  // his instruction 02.01.2027: numbers continue from the last one. Papers numbered outside the app are counted: Omaxe letters/opinions up to 13,
+  // bill 01 issued and 02 kept for the Omaxe second-quarter bill, receipt 01. Never lowers a number already reached.
+  if (!done.includes('2027-01-02-numbers-continue')) change(d => {
+    d.meta = d.meta || {};
+    for (const [k, n] of [['seq:L:OMAXE-RWA:2026', 13], ['seq:BILL:2026-27', 2], ['seq:RCPT:2026-27', 1]]) d.meta[k] = Math.max(+d.meta[k] || 0, n);
+    d.fixes = [...(d.fixes || []), '2027-01-02-numbers-continue'];
+  });
   { // his instruction 16.12.2026: client codes built automatically for every client, co-clients included
     const n = typeof rgEnsureCodes === 'function' ? rgEnsureCodes() : 0; if (n) toast('Client codes given to ' + n + ' client' + (n > 1 ? 's' : '') + ' (see Client codes)', 5000); }
   { const n = fillYearsFromCaseNo(); if (n) toast(n + ' matter' + (n > 1 ? 's' : '') + ' got the year from the case no. (new matter ref.)', 5000); }

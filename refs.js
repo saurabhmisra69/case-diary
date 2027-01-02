@@ -1,6 +1,7 @@
 /* Case Diary — reference numbers and cancellation.
    Matter ref:  SM/<year>-<nnn>/<CLIENT-CODE>   e.g. SM/2026-013/OMAXE-RWA  (fixed for the life of the matter)
-   Letters:     <matter ref>/<letter year>/<nn>  e.g. SM/2026-013/OMAXE-RWA/2026/05  (one series per client code per year)
+   Letters:     <matter ref>/<letter year>/<nn>  e.g. SM/2026-013/OMAXE-RWA/2026/05  (one series per client code; the serial runs on
+                across years and never restarts, only the year changes — his instruction 02.01.2027)
    Bills and receipts keep the single chamber series (SM/BILL/<FY>/<nn>, SM/RCPT/<FY>/<nn>) and print the matter ref.
    Nothing is deleted: a bill or receipt is marked Cancelled, a letter Withdrawn / Superseded; numbers are never reused. */
 'use strict';
@@ -18,11 +19,12 @@ const matterRef = m => refBase(m) + (m.clientCode ? '/' + m.clientCode : '');
 function freezeRef(m) { if (!m.ref) m.ref = refBase(m); }   // once a document carries it, it never changes
 const allCodes = () => [...new Set(live().map(x => x.clientCode).filter(Boolean))].sort();
 
-/* letter serial: one series per client code per calendar year */
+/* letter serial: one running series per client code, never restarted on 1 January (02.01.2027) */
 function nextLetterNo(code, year) {
-  const k = 'seq:L:' + code + ':' + year;
-  const used = live().filter(x => x.clientCode === code).flatMap(x => x.letters || []).map(l => String(l.no || '')).filter(no => no.includes('/' + code + '/' + year + '/')).map(no => +(no.split('/').pop()) || 0);
-  return Math.max(+(S.data.meta || {})[k] || 0, ...used, 0) + 1;
+  const meta = S.data.meta || {}, pre = 'seq:L:' + code + ':';
+  const kept = Object.keys(meta).filter(k => k.startsWith(pre) && /^\d{4}$/.test(k.slice(pre.length))).map(k => +meta[k] || 0);
+  const used = live().filter(x => x.clientCode === code).flatMap(x => x.letters || []).map(l => String(l.no || '')).filter(no => no.includes('/' + code + '/')).map(no => +((no.match(/\/\d{4}\/(\d+)$/) || [])[1]) || 0);
+  return Math.max(...kept, ...used, 0) + 1;
 }
 function bumpLetterNo(code, year, n) { change(d => { d.meta = d.meta || {}; const k = 'seq:L:' + code + ':' + year; d.meta[k] = Math.max(+d.meta[k] || 0, n); }); }
 

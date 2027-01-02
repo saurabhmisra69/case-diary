@@ -1,5 +1,6 @@
 /* Case Diary — bills and receipts on the advocate's letterhead (A4, Word).
-   Bills are numbered SM/BILL/<financial year>/<nn>; receipts SM/RCPT/<financial year>/<nn>.
+   Bills are numbered SM/BILL/<financial year>/<nn>; receipts SM/RCPT/<financial year>/<nn>. One chamber series each, restarting only on
+   1 April; bills with a client's name in the number (SM/OMAXE/BILL/2026-27/01) are counted in the same series (02.01.2027).
    A receipt is made for a payment and is linked to one of the matter's bills. Signature: his own PNG
    from OneDrive › Letterhead & Signature, chosen once. */
 'use strict';
@@ -23,10 +24,12 @@ const BILL_TERMS = [
 ];
 const defaultTerms = () => (S.data?.meta?.billTerms) || ['exp', 'work', 'date'];
 function fyOf(iso) { const d = parseIso(iso || todayIso()), y = d.getFullYear(), s = d.getMonth() >= 3 ? y : y - 1; return s + '-' + String((s + 1) % 100).padStart(2, '0'); }
+/* the serial in a bill or receipt no. of that financial year, 0 if it belongs to another year; file names carry - in place of / */
+const serialIn = (no, iso) => +((String(no || '').match(new RegExp('[/-]' + fyOf(iso) + '[/-](\\d+)$')) || [])[1]) || 0;
 function nextSeq(kind, iso) {
   const k = 'seq:' + kind + ':' + fyOf(iso);
   S.data.meta = S.data.meta || {};
-  const used = live().flatMap(m => (kind === 'BILL' ? m.bills : m.receipts) || []).map(b => String(b.no || '')).filter(no => no.includes('/' + fyOf(iso) + '/')).map(no => +(no.split('/').pop()) || 0);
+  const used = live().flatMap(m => (kind === 'BILL' ? m.bills : m.receipts) || []).map(b => serialIn(b.no, iso));
   return Math.max(+S.data.meta[k] || 0, ...used, 0) + 1;
 }
 function bumpSeq(kind, iso, n) { change(d => { d.meta = d.meta || {}; const k = 'seq:' + kind + ':' + fyOf(iso); d.meta[k] = Math.max(+d.meta[k] || 0, n); }); }
@@ -260,6 +263,8 @@ function sheetBill(m, bill, replaces) {
     const v = keep(), items = st.items.filter(x => (x.d || '').trim() || num(x.amt));
     const total = items.reduce((s, x) => s + num(x.amt), 0); if (!total) return toast('Enter the amount');
     if (st.sig && !(localStorage.getItem(SIG_KEY) || S.data?.meta?.sigItem)) { const ok = await chooseSignature(); if (!ok) { st.sig = false; } }
+    if (isNew) { const sn = serialIn(v.b_no.trim(), v.b_date), by = sn && live().flatMap(x => x.bills || []).find(x => serialIn(x.no, v.b_date) === sn);
+      if (by) return toast('Serial ' + String(sn).padStart(2, '0') + ' is already used by Bill No. ' + by.no + '. Next: ' + numNo('BILL', v.b_date, nextSeq('BILL', v.b_date)), 6000); }
     const rec = bill || { id: uid() };
     if (isNew && replaces) rec.replaces = replaces.no;
     Object.assign(rec, { paper: paperOf('bill'), no: v.b_no.trim(), date: v.b_date || todayIso(), to: v.b_to.trim(), note: v.b_note.trim(), items: items.map(x => ({ d: x.d.trim(), amt: num(x.amt), ...(x.kind ? { kind: x.kind } : {}), ...(x.dates ? { dates: x.dates } : {}) })), total, terms: st.terms.slice(), extraTerms: st.extra.trim(), dueDays: st.dueDays });
